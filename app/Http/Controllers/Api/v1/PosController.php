@@ -66,6 +66,7 @@ class PosController extends Controller
             'items.*.notes' => 'nullable|string',
             'discount_type' => 'nullable|in:none,percent,fixed',
             'discount_value' => 'nullable|numeric|min:0',
+            'rounding_adjustment' => 'nullable|numeric',
             'paid_amount' => 'required|numeric|min:0',
             'due_date' => 'nullable|date',
             'notes' => 'nullable|string',

@@ -25,6 +25,8 @@ class Pos extends Component
 
     public float $discount_value = 0;
 
+    public float $rounding_adjustment = 0.0;
+
     public string $payment_method = 'cash'; // 'cash' or 'debt'
 
     public string $paid_amount = '';
@@ -48,19 +50,25 @@ class Pos extends Component
             if ($customer && $customer->discount_type !== 'none' && (float) $customer->discount_value > 0) {
                 $this->discount_type = $customer->discount_type;
                 $this->discount_value = (float) $customer->discount_value;
+                $this->rounding_adjustment = 0.0;
+                $this->syncPaidAmount();
             }
         }
     }
 
-    public static function roundToNearestThousand(float $amount): float
+    public function updatedDiscountType(): void
     {
-        if ($amount <= 0) {
-            return 0.0;
+        if ($this->discount_type === 'none') {
+            $this->discount_value = 0;
         }
+        $this->rounding_adjustment = 0.0;
+        $this->syncPaidAmount();
+    }
 
-        $rounded = round($amount, -3);
-
-        return $rounded <= 0 ? 1000.0 : (float) $rounded;
+    public function updatedDiscountValue(): void
+    {
+        $this->rounding_adjustment = 0.0;
+        $this->syncPaidAmount();
     }
 
     public function addToCart(int $productId): void
@@ -82,7 +90,7 @@ class Pos extends Component
                 return;
             }
             $this->cart[$productId]['qty'] = $newQty;
-            $this->cart[$productId]['subtotal'] = self::roundToNearestThousand($newQty * $this->cart[$productId]['price']);
+            $this->cart[$productId]['subtotal'] = round($newQty * $this->cart[$productId]['price']);
         } else {
             $this->cart[$productId] = [
                 'id' => $product->id,
@@ -90,11 +98,12 @@ class Pos extends Component
                 'unit' => $product->unit,
                 'price' => (float) $product->selling_price,
                 'qty' => 1.0,
-                'subtotal' => self::roundToNearestThousand((float) $product->selling_price),
+                'subtotal' => round((float) $product->selling_price),
                 'notes' => '',
             ];
         }
 
+        $this->rounding_adjustment = 0.0;
         $this->syncPaidAmount();
     }
 
@@ -115,15 +124,17 @@ class Pos extends Component
 
         if (isset($this->cart[$productId])) {
             $this->cart[$productId]['qty'] = $qty;
-            $this->cart[$productId]['subtotal'] = self::roundToNearestThousand($qty * $this->cart[$productId]['price']);
+            $this->cart[$productId]['subtotal'] = round($qty * $this->cart[$productId]['price']);
         }
 
+        $this->rounding_adjustment = 0.0;
         $this->syncPaidAmount();
     }
 
     public function removeItem(int $productId): void
     {
         unset($this->cart[$productId]);
+        $this->rounding_adjustment = 0.0;
         $this->syncPaidAmount();
     }
 
@@ -134,7 +145,40 @@ class Pos extends Component
         $this->customer_id = null;
         $this->discount_type = 'none';
         $this->discount_value = 0;
+        $this->rounding_adjustment = 0.0;
         $this->notes = '';
+    }
+
+    public function roundDown(): void
+    {
+        $current = (int) round($this->getGrandTotal());
+        if ($current <= 0) {
+            return;
+        }
+
+        $remainder = $current % 500;
+        $target = $remainder > 0 ? $current - $remainder : max(0, $current - 500);
+        $this->rounding_adjustment = (float) ($target - (int) round($this->getBaseGrandTotal()));
+        $this->syncPaidAmount();
+    }
+
+    public function roundUp(): void
+    {
+        $current = (int) round($this->getGrandTotal());
+        if ($current <= 0) {
+            return;
+        }
+
+        $remainder = $current % 500;
+        $target = $remainder > 0 ? $current + (500 - $remainder) : $current + 500;
+        $this->rounding_adjustment = (float) ($target - (int) round($this->getBaseGrandTotal()));
+        $this->syncPaidAmount();
+    }
+
+    public function resetRounding(): void
+    {
+        $this->rounding_adjustment = 0.0;
+        $this->syncPaidAmount();
     }
 
     public function setQuickCash(float|string $amount): void
@@ -160,7 +204,7 @@ class Pos extends Component
             $subtotal += (float) ($item['subtotal'] ?? 0);
         }
 
-        return self::roundToNearestThousand($subtotal);
+        return round($subtotal);
     }
 
     public function getDiscountAmount(): float
@@ -176,9 +220,14 @@ class Pos extends Component
         return 0.0;
     }
 
+    public function getBaseGrandTotal(): float
+    {
+        return max(0.0, round($this->getSubtotal() - $this->getDiscountAmount()));
+    }
+
     public function getGrandTotal(): float
     {
-        return max(0.0, self::roundToNearestThousand($this->getSubtotal() - $this->getDiscountAmount()));
+        return max(0.0, round($this->getBaseGrandTotal() + $this->rounding_adjustment));
     }
 
     public function getChangeAmount(): float
@@ -243,6 +292,7 @@ class Pos extends Component
                 'items' => $items,
                 'discount_type' => $this->discount_type,
                 'discount_value' => $this->discount_value,
+                'rounding_adjustment' => $this->rounding_adjustment,
                 'paid_amount' => $paid,
                 'due_date' => ($this->payment_method === 'debt' || $paid < $grandTotal) ? $this->due_date : null,
                 'notes' => $this->notes ?: null,

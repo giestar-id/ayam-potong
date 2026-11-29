@@ -33,16 +33,25 @@ class SettingController extends Controller
             'address' => 'nullable|string',
             'phone' => 'nullable|string|max:50',
             'receipt_footer' => 'nullable|string',
+            'owner_name' => 'nullable|string|max:255',
         ]);
+
+        $ownerName = isset($validated['owner_name']) ? trim((string) $validated['owner_name']) : null;
+        unset($validated['owner_name']);
 
         $settings = BusinessSetting::firstOrCreate([]);
         $settings->update($validated);
         BusinessSetting::forgetCache();
 
+        if ($ownerName !== null && $ownerName !== '') {
+            $request->user()->update(['name' => $ownerName]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Pengaturan usaha berhasil diperbarui.',
             'data' => $settings,
+            'user_name' => $request->user()->name,
         ]);
     }
 }

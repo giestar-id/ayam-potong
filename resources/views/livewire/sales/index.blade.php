@@ -4,7 +4,10 @@
             <p class="eyebrow">Transaksi</p>
             <h1 class="page-title">Penjualan & Piutang</h1>
         </div>
-        <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir baru</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('reports.sales.export', array_filter(['format' => 'pdf', 'start_date' => $startDate, 'end_date' => $endDate, 'status' => $status, 'search' => $search])) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+            <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir baru</a>
+        </div>
     </div>
     <x-feedback/>
 
@@ -157,6 +160,16 @@
                                     <a href="{{ route('sales.receipt', $sale->id) }}" target="_blank" class="btn text-xs py-1 px-2.5">
                                         Lihat nota
                                     </a>
+                                    @if(auth()->user()?->isOwner())
+                                        <button
+                                            type="button"
+                                            wire:click="deleteSale({{ $sale->id }})"
+                                            wire:confirm="Yakin ingin menghapus transaksi {{ $sale->invoice_number }}? Stok produk akan dikembalikan dan pencatatan kas/piutang terkait akan dihapus."
+                                            class="btn text-xs py-1 px-2.5 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                        >
+                                            Hapus
+                                        </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

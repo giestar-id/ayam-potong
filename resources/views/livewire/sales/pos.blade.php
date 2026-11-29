@@ -40,32 +40,36 @@
             <div class="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
                 @forelse($products as $product)
                     @php($inCart = isset($cart[$product->id]))
-                    <button type="button" wire:key="product-{{ $product->id }}" wire:click="addToCart({{ $product->id }})" wire:loading.attr="disabled" wire:target="addToCart({{ $product->id }}),clearCart,checkout" @class(['pos-product-card group p-3 sm:p-3', 'is-selected' => $inCart]) aria-label="Tambah {{ $product->name }} ke keranjang{{ $inCart ? ' (sudah dipilih)' : '' }}">
-                        <div class="relative mb-2.5 h-24 w-full overflow-hidden rounded-lg bg-slate-100">
+                    @php($cartQty = $inCart ? (float) ($cart[$product->id]['qty'] ?? 0) : 0)
+                    <button type="button" wire:key="product-{{ $product->id }}" wire:click="addToCart({{ $product->id }})" wire:loading.attr="disabled" wire:target="addToCart({{ $product->id }}),clearCart,checkout" @class(['pos-product-card group !p-2.5', 'is-selected' => $inCart]) aria-label="Tambah {{ $product->name }} ke keranjang{{ $inCart ? ' (sudah dipilih)' : '' }}">
+                        <div class="relative mb-2 h-20 w-full overflow-hidden rounded-lg bg-slate-100">
                             @if($product->image_url)
                                 <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" loading="lazy">
                             @else
                                 <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50 text-brand-primary">
-                                    <x-icon name="box" class="h-7 w-7 opacity-60"/>
+                                    <x-icon name="box" class="h-6 w-6 opacity-60"/>
                                 </div>
                             @endif
-                            <span class="absolute top-1.5 right-1.5 truncate rounded-md bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-brand-textDark shadow-sm backdrop-blur-sm">
-                                {{ $product->unit === 'kg' ? 'Kiloan' : 'Satuan' }}
-                            </span>
                         </div>
-                        <span class="line-clamp-2 min-h-8 font-heading text-xs font-semibold leading-4 text-brand-textDark">{{ $product->name }}</span>
-                        <span class="mt-1 truncate text-[10px] text-[#747780]">{{ $product->sku ?? '-' }}</span>
-                        <span class="mt-2 flex items-start gap-1.5 text-[10px] leading-4 text-brand-textGray">
-                            <span @class(['mt-1 h-1.5 w-1.5 shrink-0 rounded-full', 'bg-amber-500' => (float)$product->stock <= (float)$product->min_stock, 'bg-emerald-500' => (float)$product->stock > (float)$product->min_stock])></span>
+                        <span class="line-clamp-2 font-heading text-xs font-semibold leading-4 text-brand-textDark">{{ $product->name }}</span>
+                        <span class="mt-1 flex items-center gap-1.5 text-[10px] leading-4 text-brand-textGray">
+                            <span @class(['h-1.5 w-1.5 shrink-0 rounded-full', 'bg-amber-500' => (float)$product->stock <= (float)$product->min_stock, 'bg-emerald-500' => (float)$product->stock > (float)$product->min_stock])></span>
                             Stok: {{ number_format($product->stock, 2, ',', '.') }} {{ $product->unit }}
                         </span>
-                        <span class="mt-2.5 flex items-center justify-between gap-1 border-t border-[#eaeef2] pt-2.5">
+                        <span class="mt-2 flex items-center justify-between gap-1 border-t border-[#eaeef2] pt-2">
                             <span class="min-w-0">
                                 <span class="block font-heading text-sm font-bold tracking-tight text-brand-primary">Rp {{ number_format($product->selling_price, 0, ',', '.') }}</span>
                                 <span class="text-[9px] text-brand-textGray">per {{ $product->unit }}</span>
                             </span>
-                            <span class="pos-product-add flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
-                                <x-icon name="cart" class="h-4 w-4"/>
+                            <span @class([
+                                'pos-product-add flex h-7 shrink-0 items-center justify-center rounded-lg font-heading text-[11px] font-bold tabular-nums',
+                                'gap-1 px-2' => $inCart,
+                                'w-7' => ! $inCart,
+                            ])>
+                                <x-icon name="cart" class="h-3.5 w-3.5"/>
+                                @if($inCart)
+                                    <span>{{ rtrim(rtrim(number_format($cartQty, 2, ',', '.'), '0'), ',') }}</span>
+                                @endif
                             </span>
                         </span>
                     </button>
@@ -95,9 +99,9 @@
                 </button>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-16 touch-pan-y xl:pb-0">
+            <div class="min-h-0 flex-auto overflow-y-auto overscroll-contain pb-20 touch-pan-y xl:overscroll-auto xl:pb-0">
                 <!-- Cart Item List -->
-                <div class="space-y-4 p-5 xl:max-h-[360px] xl:overflow-y-auto">
+                <div class="space-y-4 p-5">
                     @forelse($cart as $id => $item)
                         <div wire:key="cart-{{ $id }}" class="border-b-2 border-[#cbd5e1] pb-4 last:border-0">
                             <div class="flex justify-between gap-2">
@@ -162,9 +166,39 @@
                         </div>
                     @endif
 
-                    <div class="flex justify-between border-t border-[#eaeef2] pt-3 text-lg font-bold">
-                        <span>Total bayar</span>
-                        <span class="text-brand-primary">Rp {{ number_format($grandTotal, 0, ',', '.') }}</span>
+                    <div class="border-t border-[#eaeef2] pt-3">
+                        <div class="flex items-center justify-between gap-2 text-lg font-bold">
+                            <span>Total bayar</span>
+                            <div class="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    wire:click="roundDown"
+                                    @disabled($grandTotal <= 0)
+                                    title="Bulatkan ke bawah (kelipatan Rp 500)"
+                                    aria-label="Bulatkan ke bawah"
+                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#d6e0ee] bg-white text-base font-bold text-[#334155] transition hover:border-[#adc6ff] hover:bg-[#eef4ff] hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    &lsaquo;
+                                </button>
+                                <span class="min-w-[115px] text-center text-brand-primary">Rp {{ number_format($grandTotal, 0, ',', '.') }}</span>
+                                <button
+                                    type="button"
+                                    wire:click="roundUp"
+                                    @disabled($grandTotal <= 0)
+                                    title="Bulatkan ke atas (kelipatan Rp 500)"
+                                    aria-label="Bulatkan ke atas"
+                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#d6e0ee] bg-white text-base font-bold text-[#334155] transition hover:border-[#adc6ff] hover:bg-[#eef4ff] hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    &rsaquo;
+                                </button>
+                            </div>
+                        </div>
+                        @if($rounding_adjustment != 0)
+                            <div class="mt-1.5 flex items-center justify-end gap-2 text-[11px] font-medium text-[#64748b]">
+                                <span>Pembulatan {{ $rounding_adjustment > 0 ? '+' : '-' }}Rp {{ number_format(abs($rounding_adjustment), 0, ',', '.') }}</span>
+                                <button type="button" wire:click="resetRounding" class="font-semibold text-brand-primary hover:underline">Reset</button>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Pelanggan & Metode Pembayaran -->

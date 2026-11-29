@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BusinessSetting;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Sale;
 use App\Models\User;
 use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,9 +63,9 @@ class PosTransactionAndDebtTest extends TestCase
 
     public function test_pos_sale_calculates_discount_reduces_stock_and_records_cash_income(): void
     {
-        // Customer buys 4.5 kg of Fillet Ayam (4.5 * 45,000 = 202,500 -> dibulatkan ke ribuan = 203,000)
-        // With 10% customer discount = 20,300 discount -> grand total = 182,700 -> dibulatkan ke ribuan = 183,000
-        // Customer pays 200,000 in cash -> change = 17,000
+        // Customer buys 4.5 kg of Fillet Ayam (4.5 * 45,000 = 202,500 exact)
+        // With 10% customer discount = 20,250 discount -> base total = 182,250
+        // Cashier taps round-up button (+250) -> grand total = 182,500
         $items = [
             [
                 'product_id' => $this->productAyam->id,
@@ -76,12 +77,13 @@ class PosTransactionAndDebtTest extends TestCase
         $sale = $this->transactionService->createSale([
             'customer_id' => $this->customerRestaurant->id,
             'paid_amount' => 200000,
+            'rounding_adjustment' => 250,
             'items' => $items,
         ], $this->user);
 
-        $this->assertEquals(203000, (float) $sale->subtotal);
-        $this->assertEquals(20300, (float) $sale->discount_amount);
-        $this->assertEquals(183000, (float) $sale->grand_total);
+        $this->assertEquals(202500, (float) $sale->subtotal);
+        $this->assertEquals(20250, (float) $sale->discount_amount);
+        $this->assertEquals(182500, (float) $sale->grand_total);
         $this->assertEquals(200000, (float) $sale->paid_amount);
         $this->assertEquals(0, (float) $sale->remaining_debt);
         $this->assertEquals('paid', $sale->payment_status);
@@ -90,11 +92,11 @@ class PosTransactionAndDebtTest extends TestCase
         $this->productAyam->refresh();
         $this->assertEquals(45.5, (float) $this->productAyam->stock);
 
-        // Verify cash flow recorded income of 183,000
+        // Verify cash flow recorded income of 182,500
         $this->assertDatabaseHas('cash_flows', [
             'type' => 'income',
             'category' => 'sales',
-            'amount' => 183000,
+            'amount' => 182500,
         ]);
     }
 
@@ -160,6 +162,47 @@ class PosTransactionAndDebtTest extends TestCase
             'type' => 'income',
             'category' => 'debt_payment',
             'amount' => 150000,
+        ]);
+    }
+
+    public function test_only_owner_can_delete_sale_and_stock_and_cashflow_are_restored(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        $pegawai = User::factory()->create(['role' => 'pegawai']);
+
+        $initialStock = (float) $this->productAyam->stock; // 50.0
+
+        $sale = $this->transactionService->createSale([
+            'customer_id' => $this->customerRestaurant->id,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'paid_amount' => 100000,
+            'due_date' => now()->addDays(7)->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $this->productAyam->id,
+                    'quantity' => 5.0,
+                    'unit_price' => 45000,
+                ],
+            ],
+        ], $owner);
+
+        $this->assertEquals(45.0, (float) $this->productAyam->fresh()->stock);
+
+        // Pegawai ditolak (403)
+        $pegawaiRes = $this->actingAs($pegawai, 'sanctum')->deleteJson("/api/v1/sales/{$sale->id}");
+        $pegawaiRes->assertStatus(403);
+        $this->assertDatabaseHas('sales', ['id' => $sale->id]);
+
+        // Owner berhasil hapus (200) -> stok kembali 50.0 & cash_flows terkait hilang
+        $ownerRes = $this->actingAs($owner, 'sanctum')->deleteJson("/api/v1/sales/{$sale->id}");
+        $ownerRes->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseMissing('sales', ['id' => $sale->id]);
+        $this->assertEquals($initialStock, (float) $this->productAyam->fresh()->stock);
+        $this->assertDatabaseMissing('cash_flows', [
+            'reference_type' => Sale::class,
+            'reference_id' => $sale->id,
         ]);
     }
 }

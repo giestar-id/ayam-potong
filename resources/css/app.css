@@ -85,7 +85,7 @@
     .period-tab { @apply rounded-lg px-3 py-2 text-xs font-medium text-brand-textGray transition-colors hover:bg-[#eaeef2]; }
     .period-tab.is-active { @apply bg-brand-primary text-white shadow-sm; }
     .chart-legend-dot { @apply h-2.5 w-2.5 shrink-0 rounded-full; }
-    .pos-drawer { @apply fixed inset-x-0 bottom-0 z-40 flex max-h-[calc(100dvh-4.5rem)] flex-col rounded-b-none shadow-[0_-8px_32px_rgba(0,71,138,0.12)]; transition: transform 200ms ease; }
+    .pos-drawer { @apply fixed inset-x-0 bottom-0 z-40 flex h-[min(85dvh,calc(100dvh-4.5rem))] max-h-[calc(100dvh-4.5rem)] flex-col rounded-b-none shadow-[0_-8px_32px_rgba(0,71,138,0.12)]; transition: transform 200ms ease; }
     .pos-drawer.is-closed { pointer-events: none; transform: translateY(100%); visibility: hidden; }
     .pos-drawer.is-open { pointer-events: auto; transform: translateY(0); visibility: visible; }
     .pos-cart-toggle { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
@@ -99,7 +99,7 @@
 }
 
 @media (min-width: 1280px) {
-    .pos-drawer, .pos-drawer.is-closed, .pos-drawer.is-open { position: static; z-index: auto; max-height: none; transform: none; visibility: visible; pointer-events: auto; border-radius: 1rem; box-shadow: var(--shadow-soft); }
+    .pos-drawer, .pos-drawer.is-closed, .pos-drawer.is-open { position: sticky; top: 5rem; z-index: auto; height: auto; max-height: calc(100dvh - 6rem); transform: none; visibility: visible; pointer-events: auto; border-radius: 1rem; box-shadow: var(--shadow-soft); }
 }
 
 .confirmation-dialog::backdrop {

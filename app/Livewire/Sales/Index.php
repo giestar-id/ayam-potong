@@ -83,6 +83,25 @@ class Index extends Component
         }
     }
 
+    public function deleteSale(int $saleId, TransactionService $transactionService): void
+    {
+        if (! auth()->user()?->isOwner()) {
+            session()->flash('error', 'Hanya pemilik (Owner) yang memiliki hak akses untuk menghapus transaksi.');
+
+            return;
+        }
+
+        $sale = Sale::findOrFail($saleId);
+        $invoiceNumber = $sale->invoice_number;
+
+        try {
+            $transactionService->deleteSale($sale);
+            session()->flash('success', "Transaksi nota {$invoiceNumber} berhasil dihapus. Stok produk dikembalikan dan kas diperbarui.");
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
     public function render(): View
     {
         $query = Sale::with(['customer', 'items.product', 'debtPayments']);

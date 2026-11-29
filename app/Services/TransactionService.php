@@ -79,7 +79,7 @@ class TransactionService
                     ? (float) $item['unit_price']
                     : (float) $product->selling_price;
 
-                $lineSubtotal = self::roundToNearestThousand($requestedQty * $unitPrice);
+                $lineSubtotal = round($requestedQty * $unitPrice);
                 $subtotal += $lineSubtotal;
 
                 $lineItems[] = [
@@ -110,7 +110,8 @@ class TransactionService
                 $discountAmount = min($subtotal, round($discountValue, 2));
             }
 
-            $grandTotal = max(0.0, self::roundToNearestThousand($subtotal - $discountAmount));
+            $roundingAdjustment = isset($data['rounding_adjustment']) ? (float) $data['rounding_adjustment'] : 0.0;
+            $grandTotal = max(0.0, round($subtotal - $discountAmount + $roundingAdjustment));
             $paidAmount = (float) ($data['paid_amount'] ?? 0);
 
             // 3. Evaluasi Status Pembayaran (Lunas vs Piutang)
@@ -244,6 +245,41 @@ class TransactionService
             $this->invalidateCache();
 
             return $payment;
+        });
+    }
+
+    public function deleteSale(Sale $sale): bool
+    {
+        return DB::transaction(function () use ($sale) {
+            $sale = Sale::with(['items', 'debtPayments'])->lockForUpdate()->findOrFail($sale->id);
+
+            foreach ($sale->items as $item) {
+                if ($item->product_id && (float) $item->quantity > 0) {
+                    $product = Product::lockForUpdate()->find($item->product_id);
+                    if ($product) {
+                        $product->increment('stock', (float) $item->quantity);
+                    }
+                }
+            }
+
+            $debtPaymentIds = $sale->debtPayments->pluck('id')->all();
+            if (! empty($debtPaymentIds)) {
+                CashFlow::where('reference_type', DebtPayment::class)
+                    ->whereIn('reference_id', $debtPaymentIds)
+                    ->delete();
+            }
+
+            CashFlow::where('reference_type', Sale::class)
+                ->where('reference_id', $sale->id)
+                ->delete();
+
+            $sale->debtPayments()->delete();
+            $sale->items()->delete();
+            $deleted = (bool) $sale->delete();
+
+            $this->invalidateCache();
+
+            return $deleted;
         });
     }
 

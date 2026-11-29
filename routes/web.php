@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\SaleReceiptController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureOwner;
@@ -51,6 +52,10 @@ Route::middleware(['auth', 'auth.session', EnsureActiveUser::class])->group(func
     // Penjualan
     Route::get('/sales', SaleIndex::class)->name('sales.index');
 
+    // Ekspor Laporan Excel & PDF (Web)
+    Route::get('/reports/dashboard/export', [ReportExportController::class, 'exportDashboard'])->name('reports.dashboard.export');
+    Route::get('/reports/sales/export', [ReportExportController::class, 'exportSales'])->name('reports.sales.export');
+
     // Produk & Stok
     Route::get('/products', ProductIndex::class)->name('products.index');
     Route::get('/products/form/{id?}', ProductForm::class)->name('products.form');
@@ -66,8 +71,16 @@ Route::middleware(['auth', 'auth.session', EnsureActiveUser::class])->group(func
 
         // Buku Kas (Pemasukan & Pengeluaran)
         Route::get('/cash', CashIndex::class)->name('cash.index');
+        Route::get('/reports/cash/export', [ReportExportController::class, 'exportCash'])->name('reports.cash.export');
 
         // Pengaturan
         Route::get('/settings', Settings::class)->name('settings');
     });
+});
+
+// Signed Export Routes (untuk unduh Excel & cetak PDF dari aplikasi Mobile)
+Route::middleware('signed')->group(function () {
+    Route::get('/exports/dashboard', [ReportExportController::class, 'exportDashboard'])->name('reports.signed.dashboard');
+    Route::get('/exports/sales', [ReportExportController::class, 'exportSales'])->name('reports.signed.sales');
+    Route::get('/exports/cash', [ReportExportController::class, 'exportCash'])->name('reports.signed.cash');
 });

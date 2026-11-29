@@ -4,7 +4,14 @@
             <p class="eyebrow">Keuangan</p>
             <h1 class="page-title">{{ $direction === 'Pengeluaran' ? 'Pengeluaran kas' : 'Pemasukan kas' }}</h1>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <a
+                href="{{ route('reports.cash.export', ['direction' => $direction, 'category' => $category, 'start_date' => $startDate, 'end_date' => $endDate, 'search' => $search]) }}"
+                target="_blank"
+                class="btn border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+            >
+                <x-icon name="print"/> Ekspor PDF
+            </a>
             <button type="button" wire:click="openManualModal('{{ $direction === 'Pengeluaran' ? 'expense' : 'income' }}')" class="btn btn-primary">
                 <x-icon name="plus"/> Catat {{ strtolower($direction) }} manual
             </button>

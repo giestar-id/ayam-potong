@@ -90,4 +90,30 @@ class SaleController extends Controller
             ], 422);
         }
     }
+
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (Owner) yang memiliki hak akses untuk menghapus transaksi penjualan.',
+            ], 403);
+        }
+
+        $sale = Sale::findOrFail($id);
+
+        try {
+            $this->transactionService->deleteSale($sale);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Transaksi berhasil dihapus. Stok produk telah dikembalikan dan arus kas diperbarui.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
 }

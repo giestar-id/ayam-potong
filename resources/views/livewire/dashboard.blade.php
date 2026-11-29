@@ -5,6 +5,7 @@
             <h1 class="page-title">Dashboard</h1>
         </div>
         <div class="flex flex-wrap gap-2">
+            <a href="{{ route('reports.dashboard.export', ['format' => 'pdf', 'start_date' => $from, 'end_date' => $to]) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
             <a href="{{ route('sales.index') }}" class="btn"><x-icon name="clock"/>Riwayat penjualan</a>
             <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir</a>
         </div>

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\ProductionController;
 use App\Http\Controllers\Api\v1\SaleController;
 use App\Http\Controllers\Api\v1\SettingController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -51,10 +52,12 @@ Route::prefix('v1')->as('api.')->group(function () {
         Route::get('/pos/receipt/{id}', [PosController::class, 'receipt']);
         Route::get('/sales', [SaleController::class, 'index']);
         Route::get('/sales/{id}', [SaleController::class, 'show']);
+        Route::delete('/sales/{id}', [SaleController::class, 'destroy']);
         Route::post('/sales/{id}/pay-debt', [SaleController::class, 'payDebt']);
 
         // Dashboard & Cash Flow
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+        Route::get('/reports/export-link', [ReportExportController::class, 'generateSignedLink']);
         Route::get('/cash-flows', [CashFlowController::class, 'index']);
         Route::post('/cash-flows', [CashFlowController::class, 'store']);
 

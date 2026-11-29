@@ -19,6 +19,9 @@ class Index extends Component
     public string $direction = 'Pemasukan'; // 'Pemasukan' or 'Pengeluaran'
 
     #[Url]
+    public string $search = '';
+
+    #[Url]
     public string $category = '';
 
     #[Url]
@@ -104,6 +107,14 @@ class Index extends Component
     {
         $type = $this->direction === 'Pemasukan' ? 'income' : 'expense';
         $query = CashFlow::where('type', $type);
+
+        if ($this->search !== '') {
+            $search = trim($this->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('description', 'like', "%{$search}%")
+                    ->orWhere('reference_number', 'like', "%{$search}%");
+            });
+        }
 
         if ($this->category !== '') {
             $query->where('category', $this->category);
