@@ -70,13 +70,13 @@ class Form extends Component
             'min_stock' => 'required|numeric|min:0',
             'average_cost' => 'nullable|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
-            'image' => 'nullable|image|max:2048',
+            'image' => 'nullable|image|max:5120',
             'is_active' => 'boolean',
         ], [
             'name.required' => 'Nama produk wajib diisi.',
             'selling_price.required' => 'Harga jual wajib diisi.',
             'image.image' => 'File harus berupa gambar.',
-            'image.max' => 'Ukuran gambar maksimal 2MB.',
+            'image.max' => 'Ukuran gambar maksimal 5MB.',
         ]);
 
         $data = [

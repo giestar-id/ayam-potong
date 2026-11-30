@@ -52,10 +52,6 @@ Route::middleware(['auth', 'auth.session', EnsureActiveUser::class])->group(func
     // Penjualan
     Route::get('/sales', SaleIndex::class)->name('sales.index');
 
-    // Ekspor Laporan Excel & PDF (Web)
-    Route::get('/reports/dashboard/export', [ReportExportController::class, 'exportDashboard'])->name('reports.dashboard.export');
-    Route::get('/reports/sales/export', [ReportExportController::class, 'exportSales'])->name('reports.sales.export');
-
     // Produk & Stok
     Route::get('/products', ProductIndex::class)->name('products.index');
     Route::get('/products/form/{id?}', ProductForm::class)->name('products.form');
@@ -65,6 +61,10 @@ Route::middleware(['auth', 'auth.session', EnsureActiveUser::class])->group(func
 
     // Khusus Owner (Diproteksi EnsureOwner)
     Route::middleware(EnsureOwner::class)->group(function () {
+        // Ekspor Laporan PDF (Khusus Owner)
+        Route::get('/reports/dashboard/export', [ReportExportController::class, 'exportDashboard'])->name('reports.dashboard.export');
+        Route::get('/reports/sales/export', [ReportExportController::class, 'exportSales'])->name('reports.sales.export');
+
         // Tim Pegawai & Penggajian
         Route::get('/employees', EmployeeIndex::class)->name('employees.index');
         Route::get('/payrolls', PayrollIndex::class)->name('payrolls.index');

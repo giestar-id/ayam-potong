@@ -22,6 +22,13 @@ class ReportExportController extends Controller
 
     public function generateSignedLink(Request $request): JsonResponse
     {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (Owner) yang memiliki hak akses untuk mengekspor laporan.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'type' => 'required|in:dashboard,sales,cash',
             'format' => 'required|in:xlsx,pdf',

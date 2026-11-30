@@ -31,9 +31,17 @@ class ReportExportTest extends TestCase
 
     public function test_mobile_api_generates_valid_signed_export_links(): void
     {
-        $user = User::factory()->create(['role' => 'pegawai']);
+        $owner = User::factory()->create(['role' => 'owner']);
+        $pegawai = User::factory()->create(['role' => 'pegawai']);
 
-        $res = $this->actingAs($user, 'sanctum')->getJson('/api/v1/reports/export-link?type=sales&format=xlsx');
+        $this->actingAs($pegawai, 'sanctum')
+            ->getJson('/api/v1/reports/export-link?type=sales&format=pdf')
+            ->assertStatus(403);
+        $this->actingAs($pegawai, 'web')
+            ->get(route('reports.dashboard.export', ['format' => 'pdf']))
+            ->assertStatus(403);
+
+        $res = $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/export-link?type=sales&format=xlsx');
         $res->assertStatus(200)->assertJson(['success' => true]);
 
         $signedUrl = $res->json('url');

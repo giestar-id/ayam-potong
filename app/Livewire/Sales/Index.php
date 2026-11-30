@@ -104,7 +104,7 @@ class Index extends Component
 
     public function render(): View
     {
-        $query = Sale::with(['customer', 'items.product', 'debtPayments']);
+        $query = Sale::with(['customer', 'user', 'items.product', 'debtPayments']);
 
         if ($this->search !== '') {
             $query->where(function ($q) {

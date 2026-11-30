@@ -50,6 +50,7 @@ class Dashboard extends Component
         $data = $cashFlowService->getDashboardSummary($this->from, $this->to);
 
         return view('livewire.dashboard', [
+            'isOwner' => auth()->user()?->isOwner() ?? false,
             'summary' => $data['summary'],
             'chart' => $data['chart'],
             'topProducts' => $data['top_products'] ?? [],

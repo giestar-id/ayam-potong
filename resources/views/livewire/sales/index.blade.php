@@ -5,19 +5,23 @@
             <h1 class="page-title">Penjualan & Piutang</h1>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('reports.sales.export', array_filter(['format' => 'pdf', 'start_date' => $startDate, 'end_date' => $endDate, 'status' => $status, 'search' => $search])) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+            @if(auth()->user()?->isOwner())
+                <a href="{{ route('reports.sales.export', array_filter(['format' => 'pdf', 'start_date' => $startDate, 'end_date' => $endDate, 'status' => $status, 'search' => $search])) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+            @endif
             <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir baru</a>
         </div>
     </div>
     <x-feedback/>
 
-    <!-- 4 Stat Cards Ringkasan Omzet, Modal Terpakai, Keuntungan & Sisa Modal -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-stat label="Omzet kasir hari ini" :value="'Rp ' . number_format($todayRevenue, 0, ',', '.')" :note="number_format($todaySoldKg, 1, ',', '.') . ' kg terjual hari ini'" icon="sales"/>
-        <x-stat label="Modal kotor terpakai" :value="'Rp ' . number_format($usedBatchCost, 0, ',', '.')" :note="number_format($usedBatchKg, 1, ',', '.') . ' kg ayam keluar (awal - sisa)'" icon="box"/>
-        <x-stat label="Keuntungan hari ini" :value="'Rp ' . number_format($profitToday, 0, ',', '.')" note="Laba kotor = omzet - modal keluar" icon="wallet"/>
-        <x-stat label="Sisa modal ayam" :value="'Rp ' . number_format($remainingBatchCost, 0, ',', '.')" :note="number_format($remainingBatchKg, 1, ',', '.') . ' kg sisa tersimpan'" icon="leaf"/>
-    </div>
+    <!-- 4 Stat Cards Ringkasan Omzet, Modal Terpakai, Keuntungan & Sisa Modal (Khusus Owner) -->
+    @if(auth()->user()?->isOwner())
+        <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat label="Omzet kasir hari ini" :value="'Rp ' . number_format($todayRevenue, 0, ',', '.')" :note="number_format($todaySoldKg, 1, ',', '.') . ' kg terjual hari ini'" icon="sales"/>
+            <x-stat label="Modal kotor terpakai" :value="'Rp ' . number_format($usedBatchCost, 0, ',', '.')" :note="number_format($usedBatchKg, 1, ',', '.') . ' kg ayam keluar (awal - sisa)'" icon="box"/>
+            <x-stat label="Keuntungan hari ini" :value="'Rp ' . number_format($profitToday, 0, ',', '.')" note="Laba kotor = omzet - modal keluar" icon="wallet"/>
+            <x-stat label="Sisa modal ayam" :value="'Rp ' . number_format($remainingBatchCost, 0, ',', '.')" :note="number_format($remainingBatchKg, 1, ',', '.') . ' kg sisa tersimpan'" icon="leaf"/>
+        </div>
+    @endif
 
     <!-- Modal Catat Pembayaran Piutang (PRD 3.5) -->
     @if($selectedSaleId)
@@ -123,7 +127,10 @@
                             <td class="whitespace-nowrap text-brand-textGray">
                                 {{ $sale->transaction_date ? $sale->transaction_date->translatedFormat('d/m/Y') : '-' }}
                             </td>
-                            <td>{{ $sale->customer?->name ?? 'Pelanggan umum' }}</td>
+                            <td>
+                                <div>{{ $sale->customer?->name ?? 'Pelanggan umum' }}</div>
+                                <div class="text-[11px] text-brand-textGray">Kasir: {{ $sale->user?->name ?? 'Kasir' }}</div>
+                            </td>
                             <td class="whitespace-nowrap text-right font-medium">Rp {{ number_format($sale->grand_total, 0, ',', '.') }}</td>
                             <td class="whitespace-nowrap text-right text-brand-textGray">Rp {{ number_format($sale->paid_amount, 0, ',', '.') }}</td>
                             <td class="whitespace-nowrap text-right font-semibold text-amber-700">

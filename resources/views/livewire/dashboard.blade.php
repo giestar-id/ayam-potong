@@ -5,7 +5,9 @@
             <h1 class="page-title">Dashboard</h1>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('reports.dashboard.export', ['format' => 'pdf', 'start_date' => $from, 'end_date' => $to]) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+            @if($isOwner)
+                <a href="{{ route('reports.dashboard.export', ['format' => 'pdf', 'start_date' => $from, 'end_date' => $to]) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+            @endif
             <a href="{{ route('sales.index') }}" class="btn"><x-icon name="clock"/>Riwayat penjualan</a>
             <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir</a>
         </div>
@@ -23,13 +25,15 @@
         </div>
     </div>
 
-    <!-- 4 Summary Stats -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-stat label="Total pemasukan" :value="'Rp ' . number_format($summary['total_income'], 0, ',', '.')" note="Penjualan tunai & pelunasan piutang" icon="down"/>
-        <x-stat label="Total pengeluaran" :value="'Rp ' . number_format($summary['total_expense'], 0, ',', '.')" note="Bahan baku ayam hidup, gaji & operasional" icon="up"/>
-        <x-stat label="Arus kas bersih" :value="'Rp ' . number_format($summary['net_cash'], 0, ',', '.')" note="Pemasukan kas dikurangi pengeluaran" icon="wallet"/>
-        <x-stat label="Piutang aktif" :value="'Rp ' . number_format($summary['total_debt'], 0, ',', '.')" note="Tagihan tempo yang belum dilunasi" icon="clock"/>
-    </div>
+    <!-- 4 Summary Stats (Khusus Owner) -->
+    @if($isOwner)
+        <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat label="Total pemasukan" :value="'Rp ' . number_format($summary['total_income'], 0, ',', '.')" note="Penjualan tunai & pelunasan piutang" icon="down"/>
+            <x-stat label="Total pengeluaran" :value="'Rp ' . number_format($summary['total_expense'], 0, ',', '.')" note="Bahan baku ayam hidup, gaji & operasional" icon="up"/>
+            <x-stat label="Arus kas bersih" :value="'Rp ' . number_format($summary['net_cash'], 0, ',', '.')" note="Pemasukan kas dikurangi pengeluaran" icon="wallet"/>
+            <x-stat label="Piutang aktif" :value="'Rp ' . number_format($summary['total_debt'], 0, ',', '.')" note="Tagihan tempo yang belum dilunasi" icon="clock"/>
+        </div>
+    @endif
 
     <!-- Calculations for SVG Line Chart & Donut Composition -->
     @php
@@ -72,7 +76,8 @@
         $maxTopQty = max(1, ...array_column($topProducts, 'total_qty'));
     @endphp
 
-    <!-- Baris 1: Grafik Garis Arus Kas 7 Hari (Persis Refrensi) & Komposisi Kas Donut -->
+    <!-- Baris 1: Grafik Garis Arus Kas 7 Hari (Persis Refrensi) & Komposisi Kas Donut (Khusus Owner) -->
+    @if($isOwner)
     <div class="mb-6 grid gap-4 lg:grid-cols-12">
         <!-- Grafik Garis Arus Kas (Line & Area Chart Sesuai Refrensi) -->
         <section class="panel min-w-0 p-6 lg:col-span-7" aria-labelledby="cash-chart-title">
@@ -195,13 +200,14 @@
                     <dd class="mt-1 break-words font-heading text-base font-bold text-brand-primary">Rp {{ number_format($summary['net_cash'], 0, ',', '.') }}</dd>
                 </div>
             </dl>
-            @if(auth()->user()?->isOwner())
+            @if($isOwner)
                 <a href="{{ route('cash.index') }}" class="mt-4 flex items-center justify-between text-xs font-medium text-brand-primary">
                     Buka catatan kas lengkap<x-icon name="arrow"/>
                 </a>
             @endif
         </section>
     </div>
+    @endif
 
     <!-- Baris 2: Grafik Batang Produk Terlaris & Rincian Omzet Produk Terlaris -->
     <div class="mb-6 grid gap-4 lg:grid-cols-12">
@@ -254,7 +260,7 @@
         <!-- Daftar Rincian Produk Terlaris -->
         <section class="panel flex min-w-0 flex-col p-6 lg:col-span-4">
             <h2 class="text-base font-semibold">Rincian penjualan produk</h2>
-            <p class="mt-1 text-xs text-brand-textGray">Total kuantitas & omzet produk</p>
+            <p class="mt-1 text-xs text-brand-textGray">{{ $isOwner ? 'Total kuantitas & omzet produk' : 'Total kuantitas produk terjual' }}</p>
 
             <div class="mt-4 flex-1 space-y-3">
                 @forelse($topProducts as $tp)
@@ -266,9 +272,11 @@
                             <p class="truncate text-xs font-semibold text-brand-textDark">{{ $tp['name'] }}</p>
                             <p class="text-[10px] text-brand-textGray">{{ number_format($tp['total_qty'], 1, ',', '.') }} {{ $tp['unit'] }} terjual</p>
                         </div>
-                        <span class="text-xs font-bold text-brand-primary whitespace-nowrap">
-                            Rp {{ number_format($tp['total_sales'], 0, ',', '.') }}
-                        </span>
+                        @if($isOwner)
+                            <span class="text-xs font-bold text-brand-primary whitespace-nowrap">
+                                Rp {{ number_format($tp['total_sales'], 0, ',', '.') }}
+                            </span>
+                        @endif
                     </div>
                 @empty
                     <div class="empty-state py-8">
