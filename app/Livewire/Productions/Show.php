@@ -124,6 +124,8 @@ class Show extends Component
 
     public function deleteBatch(ProductionService $productionService): mixed
     {
+        $this->authorize('owner');
+
         $batch = ProductionBatch::findOrFail($this->batchId);
         $batchNumber = $batch->batch_number;
 

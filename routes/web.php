@@ -52,15 +52,17 @@ Route::middleware(['auth', 'auth.session', EnsureActiveUser::class])->group(func
     // Penjualan
     Route::get('/sales', SaleIndex::class)->name('sales.index');
 
-    // Produk & Stok
+    // Produk & Stok (Daftar & Restok bisa diakses Pegawai; Form Tambah/Edit khusus Owner)
     Route::get('/products', ProductIndex::class)->name('products.index');
-    Route::get('/products/form/{id?}', ProductForm::class)->name('products.form');
 
     // Pelanggan (Bisa diakses Owner & Pegawai)
     Route::get('/customers', CustomerIndex::class)->name('customers.index');
 
     // Khusus Owner (Diproteksi EnsureOwner)
     Route::middleware(EnsureOwner::class)->group(function () {
+        // Tambah & Edit Produk (HPP/Harga/Foto)
+        Route::get('/products/form/{id?}', ProductForm::class)->name('products.form');
+
         // Ekspor Laporan PDF (Khusus Owner)
         Route::get('/reports/dashboard/export', [ReportExportController::class, 'exportDashboard'])->name('reports.dashboard.export');
         Route::get('/reports/sales/export', [ReportExportController::class, 'exportSales'])->name('reports.sales.export');

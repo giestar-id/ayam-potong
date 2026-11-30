@@ -8,7 +8,7 @@
             <a
                 href="{{ route('reports.cash.export', ['direction' => $direction, 'category' => $category, 'start_date' => $startDate, 'end_date' => $endDate, 'search' => $search]) }}"
                 target="_blank"
-                class="btn border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                class="btn"
             >
                 <x-icon name="print"/> Ekspor PDF
             </a>

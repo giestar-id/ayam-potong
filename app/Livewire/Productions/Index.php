@@ -97,6 +97,7 @@ class Index extends Component
 
     public function deleteBatch(int $batchId, ProductionService $productionService): void
     {
+        $this->authorize('owner');
         $batch = ProductionBatch::findOrFail($batchId);
         $batchNumber = $batch->batch_number;
 

@@ -37,8 +37,10 @@
                     </div>
 
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <div class="form-group mb-0">
-                            <label for="modal_remaining_birds" class="form-label text-xs">Sisa ayam hidup (ekor) <span class="text-red-500">*</span></label>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="modal_remaining_birds" class="text-xs font-medium text-brand-textGray">
+                                Sisa ayam hidup (ekor) <span class="text-red-500">*</span>
+                            </label>
                             <div class="relative">
                                 <input
                                     type="number"
@@ -46,20 +48,22 @@
                                     min="0"
                                     id="modal_remaining_birds"
                                     wire:model.live="selectedBatchRemaining"
-                                    class="form-input text-sm @error('selectedBatchRemaining') border-red-500 @enderror"
+                                    class="input pr-12 text-sm font-bold text-brand-primary tabular-nums @error('selectedBatchRemaining') border-red-500 @enderror"
                                     placeholder="0"
                                     required
                                     autofocus
                                 />
-                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand-textGray font-semibold">ekor</span>
+                                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-brand-textGray">ekor</span>
                             </div>
                             @error('selectedBatchRemaining')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                                <p class="text-xs text-red-500">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <div class="form-group mb-0">
-                            <label for="modal_dead_birds" class="form-label text-xs">Ayam mati (ekor) <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="modal_dead_birds" class="text-xs font-medium text-brand-textGray">
+                                Ayam mati (ekor) <span class="font-normal text-slate-400">(Opsional)</span>
+                            </label>
                             <div class="relative">
                                 <input
                                     type="number"
@@ -67,13 +71,13 @@
                                     min="0"
                                     id="modal_dead_birds"
                                     wire:model.live="selectedBatchDead"
-                                    class="form-input text-sm @error('selectedBatchDead') border-red-500 @enderror"
+                                    class="input pr-12 text-sm font-bold text-red-600 tabular-nums @error('selectedBatchDead') border-red-500 @enderror"
                                     placeholder="0"
                                 />
-                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-red-500 font-semibold">ekor</span>
+                                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-red-500">ekor</span>
                             </div>
                             @error('selectedBatchDead')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                                <p class="text-xs text-red-500">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -94,11 +98,11 @@
                                 <span>Estimasi Konversi:</span>
                             </div>
                             <p class="font-medium text-brand-textDark">
-                                • Sisa Hidup: ± {{ number_format($estKg, 1, ',', '.') }} kg @if($estCost !== null) · Nilai modal: Rp {{ number_format($estCost, 0, ',', '.') }} @endif
+                                • Sisa Hidup: ± {{ number_format($estKg, 1, ',', '.') }} kg @if(auth()->user()?->isOwner() && $estCost !== null) · Nilai modal: Rp {{ number_format($estCost, 0, ',', '.') }} @endif
                             </p>
                             @if($deadBirds > 0)
                             <p class="font-medium text-red-600">
-                                • Ayam Mati: ± {{ number_format($deadKg, 1, ',', '.') }} kg @if($deadCost !== null) · Rugi modal: Rp {{ number_format($deadCost, 0, ',', '.') }} @else · Rugi modal: - @endif
+                                • Ayam Mati: ± {{ number_format($deadKg, 1, ',', '.') }} kg @if(auth()->user()?->isOwner()) @if($deadCost !== null) · Rugi modal: Rp {{ number_format($deadCost, 0, ',', '.') }} @else · Rugi modal: - @endif @endif
                             </p>
                             @endif
                             <p class="text-[10px] text-slate-500 pt-1 border-t border-blue-100">
@@ -120,10 +124,12 @@
         </div>
     @endif
 
-    <!-- 2 Stat Cards -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2">
+    <!-- Stat Cards -->
+    <div class="mb-6 grid gap-4 {{ auth()->user()?->isOwner() ? 'sm:grid-cols-2' : 'sm:grid-cols-1 max-w-md' }}">
         <x-stat label="Jumlah batch" :value="$totalBatches . ' batch'" :note="$activeBatches . ' batch berstatus aktif'" icon="box"/>
-        <x-stat label="Keuntungan hari ini" :value="$todaySummary ? 'Rp ' . number_format($todaySummary['profit'], 0, ',', '.') : 'Rp 0'" :note="$todaySummary ? 'Susut: ' . number_format($todaySummary['shrinkage_kg'], 1, ',', '.') . ' kg (' . number_format($todaySummary['shrinkage_pct'], 1, ',', '.') . '%)' : 'Berdasarkan batch hari ini'" icon="wallet"/>
+        @if(auth()->user()?->isOwner())
+            <x-stat label="Keuntungan hari ini" :value="$todaySummary ? 'Rp ' . number_format($todaySummary['profit'], 0, ',', '.') : 'Rp 0'" :note="$todaySummary ? 'Susut: ' . number_format($todaySummary['shrinkage_kg'], 1, ',', '.') . ' kg (' . number_format($todaySummary['shrinkage_pct'], 1, ',', '.') . '%)' : 'Berdasarkan batch hari ini'" icon="wallet"/>
+        @endif
     </div>
 
     <section class="panel overflow-hidden">
@@ -143,20 +149,27 @@
         </div>
 
         <div class="overflow-x-auto">
+            @php $isOwnerProd = auth()->user()?->isOwner() ?? false; @endphp
             <table class="data-table">
                 <thead>
                     <tr>
                         <th>Nomor batch</th>
                         <th>Tanggal</th>
                         <th class="text-right">Kilo beli awal</th>
-                        <th class="text-right">Harga beli / kg</th>
-                        <th class="text-right">Total modal</th>
+                        @if($isOwnerProd)
+                            <th class="text-right">Harga beli / kg</th>
+                            <th class="text-right">Total modal</th>
+                        @endif
                         <th class="text-right">Sisa ayam (kg)</th>
-                        <th class="text-right">Nilai sisa</th>
+                        @if($isOwnerProd)
+                            <th class="text-right">Nilai sisa</th>
+                        @endif
                         <th class="text-right">Ayam keluar</th>
                         <th class="text-right">Penjualan POS</th>
                         <th class="text-right">Susut (kg & %)</th>
-                        <th class="text-right">Keuntungan</th>
+                        @if($isOwnerProd)
+                            <th class="text-right">Keuntungan</th>
+                        @endif
                         <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -173,36 +186,46 @@
                             <td class="whitespace-nowrap text-right font-medium text-xs">
                                 {{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg
                             </td>
-                            <td class="whitespace-nowrap text-right text-brand-textGray text-xs">
-                                Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}
-                            </td>
-                            <td class="whitespace-nowrap text-right font-semibold text-xs">
-                                Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}
-                            </td>
+                            @if($isOwnerProd)
+                                <td class="whitespace-nowrap text-right text-brand-textGray text-xs">
+                                    Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}
+                                </td>
+                                <td class="whitespace-nowrap text-right font-semibold text-xs">
+                                    Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}
+                                </td>
+                            @endif
                             <td class="whitespace-nowrap text-right font-medium text-xs">
                                 {{ (int) ($batch->remaining_bird_count ?? round($batch->remaining_weight_kg / max(0.1, $batch->average_weight_per_bird))) }} ekor
                                 <span class="block text-[10px] text-brand-textGray">±{{ number_format($batch->remaining_weight_kg, 1, ',', '.') }} kg</span>
                             </td>
-                            <td class="whitespace-nowrap text-right text-xs text-brand-textGray">
-                                Rp {{ number_format($batch->remaining_cost, 0, ',', '.') }}
-                            </td>
+                            @if($isOwnerProd)
+                                <td class="whitespace-nowrap text-right text-xs text-brand-textGray">
+                                    Rp {{ number_format($batch->remaining_cost, 0, ',', '.') }}
+                                </td>
+                            @endif
                             <td class="whitespace-nowrap text-right text-xs font-medium">
                                 {{ number_format($batch->used_weight_kg, 1, ',', '.') }} kg
-                                <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($batch->used_cost, 0, ',', '.') }}</span>
+                                @if($isOwnerProd)
+                                    <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($batch->used_cost, 0, ',', '.') }}</span>
+                                @endif
                             </td>
                             <td class="whitespace-nowrap text-right text-xs">
                                 <span class="font-semibold text-brand-primary">{{ number_format($pos['sold_weight_kg'], 1, ',', '.') }} kg</span>
-                                <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($pos['total_revenue'], 0, ',', '.') }}</span>
+                                @if($isOwnerProd)
+                                    <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($pos['total_revenue'], 0, ',', '.') }}</span>
+                                @endif
                             </td>
                             <td class="whitespace-nowrap text-right text-xs">
                                 <span class="font-medium text-red-700">-{{ number_format($pos['shrinkage_kg'], 1, ',', '.') }} kg</span>
                                 <span class="block text-[10px] text-brand-textGray">{{ $pos['shrinkage_pct'] }}%</span>
                             </td>
-                            <td class="whitespace-nowrap text-right text-xs">
-                                <span class="font-bold {{ $pos['profit'] >= 0 ? 'text-emerald-700' : 'text-red-700' }}">
-                                    Rp {{ number_format($pos['profit'], 0, ',', '.') }}
-                                </span>
-                            </td>
+                            @if($isOwnerProd)
+                                <td class="whitespace-nowrap text-right text-xs">
+                                    <span class="font-bold {{ $pos['profit'] >= 0 ? 'text-emerald-700' : 'text-red-700' }}">
+                                        Rp {{ number_format($pos['profit'], 0, ',', '.') }}
+                                    </span>
+                                </td>
+                            @endif
                             <td class="text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-1.5">
                                     <button type="button" wire:click="openUpdateRemaining({{ $batch->id }})" class="btn text-xs py-1 px-2.5">
@@ -211,15 +234,17 @@
                                     <a href="{{ route('productions.show', $batch->id) }}" class="btn text-xs py-1 px-2.5 btn-primary">
                                         Detail batch
                                     </a>
-                                    <button type="button" wire:click="deleteBatch({{ $batch->id }})" wire:confirm="Hapus batch produksi {{ $batch->batch_number }}?" class="btn btn-danger text-xs py-1 px-2.5">
-                                        Hapus
-                                    </button>
+                                    @if($isOwnerProd)
+                                        <button type="button" wire:click="deleteBatch({{ $batch->id }})" wire:confirm="Hapus batch produksi {{ $batch->batch_number }}?" class="btn btn-danger text-xs py-1 px-2.5">
+                                            Hapus
+                                        </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12">
+                            <td colspan="{{ $isOwnerProd ? 12 : 8 }}">
                                 <div class="empty-state">Belum ada batch pemotongan ayam yang tercatat.</div>
                             </td>
                         </tr>

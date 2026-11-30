@@ -22,7 +22,6 @@
                     <div class="relative flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm transition focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/20">
                         <input id="production_date" type="date" wire:model.live="production_date" required class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-textDark outline-none focus:outline-none focus:ring-0">
                     </div>
-                    <p class="mt-1 text-[11px] text-slate-500">Pilih tanggal batch (1 hari maksimal 1 batch).</p>
                     @error('production_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
 
@@ -33,7 +32,6 @@
                     <div class="relative flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm transition focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/20">
                         <input id="batch_number" wire:model="batch_number" placeholder="Default: {{ $this->defaultBatchName }}" class="w-full border-0 bg-transparent p-0 font-mono text-sm font-semibold text-brand-textDark placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0">
                     </div>
-                    <p class="mt-1 text-[11px] text-slate-500">Kosongkan untuk nama otomatis: {{ $this->defaultBatchName }}</p>
                     @error('batch_number') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>
@@ -48,7 +46,6 @@
                         <input id="live_weight_kg" wire:model.live.debounce.300ms="live_weight_kg" type="number" step="0.01" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 100" required>
                         <span class="ml-2 text-xs font-bold text-slate-400">kg</span>
                     </div>
-                    <span class="mt-1 block text-[11px] leading-4 text-brand-textGray">Total timbangan kilo kotor saat ayam hidup tiba.</span>
                     @error('live_weight_kg') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
 
@@ -60,7 +57,6 @@
                         <span class="mr-2 text-xs font-bold text-slate-500">Rp</span>
                         <input id="total_cost" wire:model.live.debounce.300ms="total_cost" type="number" step="1000" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 2200000" required>
                     </div>
-                    <span class="mt-1 block text-[11px] leading-4 text-brand-textGray">Total uang yang dikeluarkan untuk membeli batch ini.</span>
                     @error('total_cost') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
 
@@ -72,7 +68,6 @@
                         <input id="average_weight_per_bird" wire:model.live.debounce.300ms="average_weight_per_bird" type="number" step="0.01" min="0" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 1.8 (Opsional)">
                         <span class="ml-2 text-xs font-bold text-slate-400">kg/ekor</span>
                     </div>
-                    <span class="mt-1 block text-[11px] leading-4 text-brand-textGray">Untuk estimasi kg sisa & ayam mati. Kosongkan jika tanpa estimasi.</span>
                     @error('average_weight_per_bird') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>

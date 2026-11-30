@@ -6,7 +6,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if(auth()->user()?->isOwner())
-                <a href="{{ route('reports.sales.export', array_filter(['format' => 'pdf', 'start_date' => $startDate, 'end_date' => $endDate, 'status' => $status, 'search' => $search])) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+                <a href="{{ route('reports.sales.export', array_filter(['format' => 'pdf', 'start_date' => $startDate, 'end_date' => $endDate, 'status' => $status, 'search' => $search])) }}" target="_blank" class="btn"><x-icon name="print"/>Ekspor PDF</a>
             @endif
             <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir baru</a>
         </div>

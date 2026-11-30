@@ -96,6 +96,7 @@ class Index extends Component
 
     public function toggleActive(int $productId): void
     {
+        $this->authorize('owner');
         $product = Product::findOrFail($productId);
         $product->is_active = ! $product->is_active;
         $product->save();

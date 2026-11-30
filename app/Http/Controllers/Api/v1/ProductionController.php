@@ -216,6 +216,13 @@ class ProductionController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (Owner) yang memiliki hak akses untuk menghapus batch produksi.',
+            ], 403);
+        }
+
         $batch = ProductionBatch::findOrFail($id);
 
         try {

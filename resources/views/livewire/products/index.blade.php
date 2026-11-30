@@ -97,7 +97,9 @@
                         <th>Satuan</th>
                         <th class="text-right">Stok tersedia</th>
                         <th class="text-right">Batas minimum</th>
-                        <th class="text-right">Modal rata-rata (HPP)</th>
+                        @can('owner')
+                            <th class="text-right">Modal rata-rata (HPP)</th>
+                        @endcan
                         <th class="text-right">Harga jual</th>
                         <th>Status</th>
                         <th class="text-center">Aksi</th>
@@ -115,7 +117,11 @@
                                             <x-icon name="box" class="h-5 w-5"/>
                                         </div>
                                     @endif
-                                    <a href="{{ route('products.form', $product->id) }}" class="font-semibold text-brand-primary hover:underline">{{ $product->name }}</a>
+                                    @can('owner')
+                                        <a href="{{ route('products.form', $product->id) }}" class="font-semibold text-brand-primary hover:underline">{{ $product->name }}</a>
+                                    @else
+                                        <span class="font-semibold text-brand-textDark">{{ $product->name }}</span>
+                                    @endcan
                                 </div>
                             </td>
                             <td>{{ $product->unit === 'kg' ? 'Kilogram (kg)' : 'Ekor' }}</td>
@@ -127,16 +133,24 @@
                             <td class="text-right text-brand-textGray">
                                 {{ number_format($product->min_stock, 1, ',', '.') }} {{ $product->unit }}
                             </td>
-                            <td class="text-right text-brand-textGray whitespace-nowrap">
-                                Rp {{ number_format($product->average_cost, 0, ',', '.') }}
-                            </td>
+                            @can('owner')
+                                <td class="text-right text-brand-textGray whitespace-nowrap">
+                                    Rp {{ number_format($product->average_cost, 0, ',', '.') }}
+                                </td>
+                            @endcan
                             <td class="text-right font-medium whitespace-nowrap">
                                 Rp {{ number_format($product->selling_price, 0, ',', '.') }}
                             </td>
                             <td>
-                                <button type="button" wire:click="toggleStatus({{ $product->id }})" class="badge {{ $product->is_active ? '' : 'badge-danger' }}">
-                                    {{ $product->is_active ? 'Aktif' : 'Nonaktif' }}
-                                </button>
+                                @can('owner')
+                                    <button type="button" wire:click="toggleActive({{ $product->id }})" class="badge {{ $product->is_active ? '' : 'badge-danger' }}">
+                                        {{ $product->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </button>
+                                @else
+                                    <span class="badge {{ $product->is_active ? '' : 'badge-danger' }}">
+                                        {{ $product->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                @endcan
                             </td>
                             <td class="text-center">
                                 <div class="flex items-center justify-center gap-1.5">

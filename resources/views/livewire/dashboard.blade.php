@@ -6,7 +6,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if($isOwner)
-                <a href="{{ route('reports.dashboard.export', ['format' => 'pdf', 'start_date' => $from, 'end_date' => $to]) }}" target="_blank" class="btn text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100">Ekspor PDF</a>
+                <a href="{{ route('reports.dashboard.export', ['format' => 'pdf', 'start_date' => $from, 'end_date' => $to]) }}" target="_blank" class="btn"><x-icon name="print"/>Ekspor PDF</a>
             @endif
             <a href="{{ route('sales.index') }}" class="btn"><x-icon name="clock"/>Riwayat penjualan</a>
             <a href="{{ route('sales.pos') }}" class="btn btn-primary"><x-icon name="plus"/>Transaksi kasir</a>
@@ -309,7 +309,7 @@
                         <div class="min-w-0 flex-1">
                             <a href="{{ route('productions.show', $batch->id) }}" class="font-semibold text-brand-primary">{{ $batch->batch_number }}</a>
                             <p class="mt-1 text-xs text-brand-textGray">
-                                Berat hidup: <strong class="text-brand-textDark">{{ number_format($batch->live_weight_kg, 2, ',', '.') }} kg</strong> · {{ $batch->live_bird_count ? $batch->live_bird_count . ' ekor' : 'Tanpa hitung ekor' }} · Biaya: Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}
+                                Berat hidup: <strong class="text-brand-textDark">{{ number_format($batch->live_weight_kg, 2, ',', '.') }} kg</strong> · {{ $batch->live_bird_count ? $batch->live_bird_count . ' ekor' : 'Tanpa hitung ekor' }}@if($isOwner) · Biaya: Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}@endif
                             </p>
                         </div>
                         <div class="flex items-center gap-3">

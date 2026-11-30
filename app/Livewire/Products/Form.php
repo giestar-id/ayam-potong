@@ -40,6 +40,8 @@ class Form extends Component
 
     public function mount(?int $id = null): void
     {
+        $this->authorize('owner');
+
         if ($id) {
             $product = Product::findOrFail($id);
             $this->productId = $product->id;
@@ -62,6 +64,8 @@ class Form extends Component
 
     public function save(ProductService $productService): mixed
     {
+        $this->authorize('owner');
+
         $this->validate([
             'sku' => 'nullable|string|max:50|unique:products,sku,'.($this->productId ?? 'NULL'),
             'name' => 'required|string|max:255',
