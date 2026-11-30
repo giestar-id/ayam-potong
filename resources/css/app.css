@@ -99,7 +99,7 @@
 }
 
 @media (min-width: 1280px) {
-    .pos-drawer, .pos-drawer.is-closed, .pos-drawer.is-open { position: sticky; top: 5rem; z-index: auto; height: auto; max-height: calc(100dvh - 6rem); transform: none; visibility: visible; pointer-events: auto; border-radius: 1rem; box-shadow: var(--shadow-soft); }
+    .pos-drawer, .pos-drawer.is-closed, .pos-drawer.is-open { position: static; z-index: auto; height: auto; max-height: none; transform: none; visibility: visible; pointer-events: auto; border-radius: 1rem; box-shadow: var(--shadow-soft); }
 }
 
 .confirmation-dialog::backdrop {

@@ -99,7 +99,7 @@
                 </button>
             </div>
 
-            <div class="min-h-0 flex-auto overflow-y-auto overscroll-contain pb-20 touch-pan-y xl:overscroll-auto xl:pb-0">
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-20 touch-pan-y xl:flex-none xl:overflow-visible xl:overscroll-auto xl:pb-0">
                 <!-- Cart Item List -->
                 <div class="space-y-4 p-5">
                     @forelse($cart as $id => $item)
