@@ -45,23 +45,6 @@
                     <input wire:model.live.debounce.300ms="search" class="input" placeholder="Cari keterangan atau referensi...">
                 </label>
                 <label class="field">
-                    Kategori
-                    <select wire:model.live="category" class="input">
-                        <option value="">Semua kategori</option>
-                        @if($direction === 'Pemasukan')
-                            <option value="sales">Penjualan POS</option>
-                            <option value="debt_payment">Pelunasan piutang</option>
-                            <option value="other">Pemasukan lain-lain</option>
-                        @else
-                            <option value="stock_purchase">Belanja stok produk</option>
-                            <option value="production_cost">Bahan baku & produksi</option>
-                            <option value="payroll">Gaji mingguan karyawan</option>
-                            <option value="operational_utility">Operasional (Listrik, gas, es, plastik)</option>
-                            <option value="other">Lain-lain</option>
-                        @endif
-                    </select>
-                </label>
-                <label class="field">
                     Dari tanggal
                     <input wire:model.live="startDate" type="date" class="input">
                 </label>
@@ -77,7 +60,6 @@
                         <tr>
                             <th>Keterangan transaksi</th>
                             <th>Tanggal</th>
-                            <th>Kategori</th>
                             <th class="text-right">Nominal</th>
                             <th>Sumber</th>
                             <th class="text-center">Aksi</th>
@@ -94,20 +76,6 @@
                                 </td>
                                 <td class="whitespace-nowrap text-brand-textGray">
                                     {{ $cf->transaction_date ? $cf->transaction_date->translatedFormat('d/m/Y') : '-' }}
-                                </td>
-                                <td>
-                                    @php
-                                        $catLabels = [
-                                            'sales' => 'Penjualan POS',
-                                            'debt_payment' => 'Pelunasan piutang',
-                                            'stock_purchase' => 'Belanja stok',
-                                            'production_cost' => 'Produksi ayam',
-                                            'payroll' => 'Gaji karyawan',
-                                            'operational_utility' => 'Operasional rutin',
-                                            'other' => 'Lain-lain',
-                                        ];
-                                    @endphp
-                                    <span class="text-xs">{{ $catLabels[$cf->category] ?? ucfirst($cf->category) }}</span>
                                 </td>
                                 <td class="whitespace-nowrap text-right font-semibold {{ $cf->type === 'income' ? 'text-brand-primary' : 'text-red-700' }}">
                                     {{ $cf->type === 'income' ? '+' : '-' }}Rp {{ number_format($cf->amount, 0, ',', '.') }}
@@ -129,7 +97,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6">
+                                <td colspan="5">
                                     <div class="empty-state">Belum ada catatan arus kas yang sesuai dengan filter.</div>
                                 </td>
                             </tr>
@@ -159,24 +127,6 @@
                 </div>
 
                 <form wire:submit="saveManualEntry" class="space-y-2.5 text-xs">
-                    @if($direction === 'Pengeluaran')
-                        <label class="field">
-                            Kategori pengeluaran *
-                            <select wire:model="manualCategory" class="input text-xs">
-                                <option value="operational_utility">Biaya rutin (Listrik, gas, dll)</option>
-                                <option value="production_cost">Biaya potong & kebersihan</option>
-                                <option value="other">Pengeluaran lain-lain</option>
-                            </select>
-                        </label>
-                    @else
-                        <label class="field">
-                            Kategori pemasukan *
-                            <select wire:model="manualCategory" class="input text-xs">
-                                <option value="other">Pemasukan lain / modal</option>
-                            </select>
-                        </label>
-                    @endif
-
                     <label class="field">
                         Tanggal transaksi *
                         <input wire:model="manualDate" type="date" class="input text-xs" required>

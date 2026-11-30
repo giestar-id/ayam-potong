@@ -89,17 +89,15 @@
 
         <table class="data-table">
             <colgroup>
+                <col style="width: 15%;">
+                <col style="width: 50%;">
                 <col style="width: 13%;">
-                <col style="width: 39%;">
-                <col style="width: 17%;">
-                <col style="width: 11%;">
-                <col style="width: 20%;">
+                <col style="width: 22%;">
             </colgroup>
             <thead>
                 <tr>
                     <th>Tanggal</th>
                     <th>Keterangan</th>
-                    <th>Kategori</th>
                     <th class="center">Sumber</th>
                     <th class="num">Nominal</th>
                 </tr>
@@ -114,7 +112,6 @@
                                 <span class="sub">Ref: {{ $cf->reference_number }}</span>
                             @endif
                         </td>
-                        <td>{{ $catLabels[$cf->category] ?? ucfirst((string) $cf->category) }}</td>
                         <td class="center">
                             <span class="badge {{ $cf->reference_type ? 'badge-auto' : 'badge-manual' }}">
                                 {{ $cf->reference_type ? 'Otomatis' : 'Manual' }}
@@ -126,14 +123,14 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align:center; color:#64748b; padding:16px;">Belum ada catatan kas pada filter ini.</td>
+                        <td colspan="4" style="text-align:center; color:#64748b; padding:16px;">Belum ada catatan kas pada filter ini.</td>
                     </tr>
                 @endforelse
             </tbody>
             @if($flows->count() > 0)
                 <tfoot>
                     <tr>
-                        <td colspan="4" class="num">TOTAL {{ strtoupper($directionLabel) }}</td>
+                        <td colspan="3" class="num">TOTAL {{ strtoupper($directionLabel) }}</td>
                         <td class="num" style="color: {{ $isExpense ? '#b91c1c' : '#00478a' }};">
                             {{ $isExpense ? '-' : '+' }}Rp {{ number_format($totals['total'], 0, ',', '.') }}
                         </td>
