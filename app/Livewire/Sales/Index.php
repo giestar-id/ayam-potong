@@ -128,7 +128,11 @@ class Index extends Component
         $todayStr = now()->toDateString();
         $todaySales = Sale::whereDate('transaction_date', $todayStr)->get();
         $todayRevenue = (float) $todaySales->sum('grand_total');
-        $todaySoldKg = (float) SaleItem::whereIn('sale_id', $todaySales->pluck('id'))->sum('quantity');
+        $todaySoldKg = (float) SaleItem::whereIn('sale_id', $todaySales->pluck('id'))
+            ->where(function ($q) {
+                $q->where('unit', 'kg')->orWhere('unit', 'KG')->orWhereNull('unit');
+            })
+            ->sum('quantity');
 
         $todayBatches = ProductionBatch::whereDate('production_date', $todayStr)->get();
         if ($todayBatches->isEmpty()) {
@@ -144,7 +148,7 @@ class Index extends Component
             $usedBatchKg += $tb->used_weight_kg;
             $usedBatchCost += $tb->used_cost;
             $remainingBatchKg += (float) $tb->remaining_weight_kg;
-            $remainingBatchCost += $tb->remaining_cost;
+            $remainingBatchCost += (float) ($tb->remaining_cost ?? 0);
         }
 
         $profitToday = round($todayRevenue - $usedBatchCost, 2);

@@ -211,7 +211,9 @@ class Pos extends Component
     {
         $subtotal = $this->getSubtotal();
         if ($this->discount_type === 'percent' && $this->discount_value > 0) {
-            return round($subtotal * ($this->discount_value / 100), 2);
+            $cappedPercent = min(100.0, max(0.0, $this->discount_value));
+
+            return min($subtotal, round($subtotal * ($cappedPercent / 100), 2));
         }
         if ($this->discount_type === 'fixed' && $this->discount_value > 0) {
             return min($subtotal, round($this->discount_value, 2));

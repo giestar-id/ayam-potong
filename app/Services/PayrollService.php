@@ -64,6 +64,6 @@ class PayrollService
 
     public function invalidateCache(): void
     {
-        Cache::forget('dashboard_metrics_'.now()->toDateString());
+        Cache::flush();
     }
 }

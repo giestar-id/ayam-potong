@@ -117,7 +117,7 @@
             </div>
             <div class="rounded-lg bg-[#f8fafc] p-3 text-xs space-y-1.5 border border-[#e2e8f0]">
                 <div class="flex justify-between">
-                    <span class="text-brand-textGray">Ayam kotor keluar:</span>
+                    <span class="text-brand-textGray">Disembelih (awal - sisa - mati):</span>
                     <span class="font-medium text-brand-textDark">{{ number_format($posSummary['used_weight_kg'], 1, ',', '.') }} kg</span>
                 </div>
                 <div class="flex justify-between">

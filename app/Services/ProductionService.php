@@ -40,19 +40,36 @@ class ProductionService
 
     public function createBatch(array $data): ProductionBatch
     {
-        $liveWeight = (float) ($data['live_weight_kg'] ?? 0);
-        if ($liveWeight <= 0) {
+        $boughtWeight = (float) ($data['live_weight_kg'] ?? 0);
+        if ($boughtWeight <= 0) {
             throw new InvalidArgumentException('Berat ayam hidup harus lebih besar dari 0 kg.');
         }
 
         $buyPrice = (float) ($data['buy_price_per_kg'] ?? 0);
-        $rawCost = (float) ($data['raw_material_cost'] ?? 0);
+        $boughtCost = (float) ($data['raw_material_cost'] ?? 0);
 
-        if ($buyPrice > 0 && $rawCost <= 0) {
-            $rawCost = round($liveWeight * $buyPrice, 2);
-        } elseif ($rawCost > 0 && $buyPrice <= 0) {
-            $buyPrice = round($rawCost / $liveWeight, 2);
+        // Harga beli per kg dihitung murni dari pembelian ayam hari itu (di luar sisa kemarin)
+        if ($buyPrice > 0 && $boughtCost <= 0) {
+            $boughtCost = round($boughtWeight * $buyPrice, 2);
+        } elseif ($boughtCost > 0 && $buyPrice <= 0) {
+            $buyPrice = round($boughtCost / $boughtWeight, 2);
         }
+
+        $avgWeight = isset($data['average_weight_per_bird']) && (float) $data['average_weight_per_bird'] > 0
+            ? (float) $data['average_weight_per_bird']
+            : null;
+        $carryoverBirds = max(0, (int) ($data['carryover_bird_count'] ?? 0));
+
+        // Konversi sisa kemarin (ekor) ke kg & modal hanya jika berat rata-rata per ekor diisi
+        $carryoverWeight = 0.0;
+        $carryoverCost = 0.0;
+        if ($avgWeight !== null && $avgWeight > 0 && $carryoverBirds > 0) {
+            $carryoverWeight = round($carryoverBirds * $avgWeight, 2);
+            $carryoverCost = $buyPrice > 0 ? round($carryoverWeight * $buyPrice, 2) : 0.0;
+        }
+
+        $totalLiveWeight = round($boughtWeight + $carryoverWeight, 2);
+        $totalRawCost = round($boughtCost + $carryoverCost, 2);
 
         $remainingWeight = (float) ($data['remaining_weight_kg'] ?? 0);
         $date = ! empty($data['production_date'])
@@ -74,31 +91,48 @@ class ProductionService
             $batchNumber = "{$batchNumber} #{$count}";
         }
 
-        $batch = DB::transaction(function () use ($batchNumber, $date, $liveWeight, $buyPrice, $data, $remainingWeight, $rawCost) {
+        $batch = DB::transaction(function () use (
+            $batchNumber,
+            $date,
+            $boughtWeight,
+            $totalLiveWeight,
+            $buyPrice,
+            $avgWeight,
+            $carryoverBirds,
+            $carryoverWeight,
+            $carryoverCost,
+            $data,
+            $remainingWeight,
+            $boughtCost,
+            $totalRawCost
+        ) {
             $batch = ProductionBatch::create([
                 'batch_number' => $batchNumber,
                 'production_date' => $date,
                 'status' => 'active',
-                'live_weight_kg' => $liveWeight,
+                'live_weight_kg' => $totalLiveWeight,
                 'buy_price_per_kg' => $buyPrice,
-                'average_weight_per_bird' => isset($data['average_weight_per_bird']) && (float) $data['average_weight_per_bird'] > 0 ? (float) $data['average_weight_per_bird'] : null,
+                'average_weight_per_bird' => $avgWeight,
                 'remaining_weight_kg' => $remainingWeight,
                 'live_bird_count' => $data['live_bird_count'] ?? null,
-                'raw_material_cost' => $rawCost,
+                'carryover_bird_count' => $carryoverBirds,
+                'carryover_weight_kg' => $carryoverWeight,
+                'carryover_cost' => $carryoverCost,
+                'raw_material_cost' => $totalRawCost,
                 'additional_cost' => $data['additional_cost'] ?? 0,
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // Sinkronisasi langsung modal pembelian ayam hidup ke Buku Kas (Uang Keluar Dashboard)
-            if ($rawCost > 0) {
+            // Sinkronisasi uang kas keluar hanya untuk pembelian ayam baru hari itu (di luar sisa kemarin)
+            if ($boughtCost > 0) {
                 CashFlow::create([
                     'type' => 'expense',
                     'category' => 'production_cost',
                     'reference_type' => ProductionBatch::class,
                     'reference_id' => $batch->id,
                     'transaction_date' => $date,
-                    'amount' => $rawCost,
-                    'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$batch->live_weight_kg} kg)",
+                    'amount' => $boughtCost,
+                    'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeight} kg)",
                 ]);
             }
 
@@ -190,12 +224,15 @@ class ProductionService
                 ->where('description', 'like', 'Bahan baku ayam hidup:%')
                 ->first();
 
-            if ($rawCost > 0) {
+            $cashExpenseAmount = max(0.0, round($rawCost - (float) ($batch->carryover_cost ?? 0), 2));
+            $boughtWeightForDesc = max(0.0, round($liveWeight - (float) ($batch->carryover_weight_kg ?? 0), 2));
+
+            if ($cashExpenseAmount > 0) {
                 if ($cashFlow) {
                     $cashFlow->update([
                         'transaction_date' => $date,
-                        'amount' => $rawCost,
-                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$batch->live_weight_kg} kg)",
+                        'amount' => $cashExpenseAmount,
+                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeightForDesc} kg)",
                     ]);
                 } else {
                     CashFlow::create([
@@ -204,13 +241,16 @@ class ProductionService
                         'reference_type' => ProductionBatch::class,
                         'reference_id' => $batch->id,
                         'transaction_date' => $date,
-                        'amount' => $rawCost,
-                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$batch->live_weight_kg} kg)",
+                        'amount' => $cashExpenseAmount,
+                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeightForDesc} kg)",
                     ]);
                 }
             } elseif ($cashFlow) {
                 $cashFlow->delete();
             }
+
+            $summary = $batch->fresh()->getPosSummary();
+            $batch->update(['shrinkage_kg' => $summary['shrinkage_kg']]);
 
             return $batch->fresh('outputs.product');
         });
@@ -289,9 +329,13 @@ class ProductionService
             'dead_cost' => $deadCost,
         ]);
 
+        // Perbarui nilai penyusutan tersimpan (berat awal - (sisa + mati) - terjual POS)
+        $summary = $batch->fresh()->getPosSummary();
+        $batch->update(['shrinkage_kg' => $summary['shrinkage_kg']]);
+
         $this->invalidateCache();
 
-        return $batch;
+        return $batch->fresh();
     }
 
     public function updateStage(ProductionBatch $batch, array $data): ProductionBatch

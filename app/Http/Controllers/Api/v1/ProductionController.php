@@ -58,6 +58,7 @@ class ProductionController extends Controller
             'total_cost' => 'nullable|numeric|min:0',
             'remaining_weight_kg' => 'nullable|numeric|min:0',
             'live_bird_count' => 'nullable|integer|min:0',
+            'carryover_bird_count' => 'nullable|integer|min:0',
             'average_weight_per_bird' => 'nullable|numeric|min:0',
             'additional_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
@@ -113,6 +114,7 @@ class ProductionController extends Controller
             'buy_price_per_kg' => 'nullable|numeric|min:0',
             'raw_material_cost' => 'nullable|numeric|min:0',
             'total_cost' => 'nullable|numeric|min:0',
+            'carryover_bird_count' => 'nullable|integer|min:0',
             'average_weight_per_bird' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
         ]);

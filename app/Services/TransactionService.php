@@ -105,14 +105,15 @@ class TransactionService
 
             $discountAmount = 0.0;
             if ($discountType === 'percent' && $discountValue > 0) {
-                $discountAmount = round($subtotal * ($discountValue / 100), 2);
+                $cappedPercent = min(100.0, max(0.0, $discountValue));
+                $discountAmount = min($subtotal, round($subtotal * ($cappedPercent / 100), 2));
             } elseif ($discountType === 'fixed' && $discountValue > 0) {
                 $discountAmount = min($subtotal, round($discountValue, 2));
             }
 
             $roundingAdjustment = isset($data['rounding_adjustment']) ? (float) $data['rounding_adjustment'] : 0.0;
             $grandTotal = max(0.0, round($subtotal - $discountAmount + $roundingAdjustment));
-            $paidAmount = (float) ($data['paid_amount'] ?? 0);
+            $paidAmount = max(0.0, (float) ($data['paid_amount'] ?? 0));
 
             // 3. Evaluasi Status Pembayaran (Lunas vs Piutang)
             $dueDate = $data['due_date'] ?? null;

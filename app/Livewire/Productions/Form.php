@@ -22,6 +22,8 @@ class Form extends Component
 
     public string $average_weight_per_bird = '';
 
+    public string $carryover_bird_count = '';
+
     public string $notes = '';
 
     public function mount(ProductionService $productionService): void
@@ -74,6 +76,32 @@ class Form extends Component
         return (float) $this->total_cost;
     }
 
+    public function getCarryoverWeightKgProperty(): float
+    {
+        $avg = (float) $this->average_weight_per_bird;
+        $birds = max(0, (int) $this->carryover_bird_count);
+
+        return ($avg > 0 && $birds > 0) ? round($birds * $avg, 2) : 0.0;
+    }
+
+    public function getCarryoverCostProperty(): float
+    {
+        $carryW = $this->carryoverWeightKg;
+        $price = $this->calculatedBuyPricePerKg;
+
+        return ($carryW > 0 && $price > 0) ? round($carryW * $price, 2) : 0.0;
+    }
+
+    public function getTotalCombinedWeightKgProperty(): float
+    {
+        return round((float) $this->live_weight_kg + $this->carryoverWeightKg, 2);
+    }
+
+    public function getTotalCombinedCostProperty(): float
+    {
+        return round((float) $this->total_cost + $this->carryoverCost, 2);
+    }
+
     public function save(ProductionService $productionService): mixed
     {
         $this->validate([
@@ -82,6 +110,7 @@ class Form extends Component
             'live_weight_kg' => 'required|numeric|gt:0',
             'total_cost' => 'required|numeric|gt:0',
             'average_weight_per_bird' => 'nullable|numeric|gt:0',
+            'carryover_bird_count' => 'nullable|integer|min:0',
             'notes' => 'nullable|string',
         ], [
             'production_date.required' => 'Tanggal produksi wajib diisi.',
@@ -91,12 +120,15 @@ class Form extends Component
             'total_cost.required' => 'Total modal pembelian ayam wajib diisi.',
             'total_cost.gt' => 'Total modal pembelian ayam harus lebih besar dari Rp 0.',
             'average_weight_per_bird.gt' => 'Berat rata-rata per ekor harus lebih besar dari 0 kg.',
+            'carryover_bird_count.integer' => 'Sisa ayam kemarin harus berupa angka bulat ekor.',
+            'carryover_bird_count.min' => 'Sisa ayam kemarin tidak boleh negatif.',
         ]);
 
         $weight = (float) $this->live_weight_kg;
         $total = (float) $this->total_cost;
         $pricePerKg = round($total / $weight, 2);
         $avgWeight = (float) $this->average_weight_per_bird > 0 ? (float) $this->average_weight_per_bird : null;
+        $carryoverBirds = max(0, (int) ($this->carryover_bird_count ?: 0));
 
         $customBatchNumber = trim($this->batch_number) !== '' ? trim($this->batch_number) : null;
 
@@ -107,6 +139,7 @@ class Form extends Component
                 'live_weight_kg' => $weight,
                 'buy_price_per_kg' => $pricePerKg,
                 'average_weight_per_bird' => $avgWeight,
+                'carryover_bird_count' => $carryoverBirds,
                 'raw_material_cost' => $total,
                 'notes' => $this->notes ?: null,
             ]);

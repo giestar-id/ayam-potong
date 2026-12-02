@@ -121,7 +121,10 @@ class Index extends Component
 
         foreach ($batches as $b) {
             if (! isset($this->remainingInputs[$b->id])) {
-                $this->remainingInputs[$b->id] = (string) ((int) ($b->remaining_bird_count ?? round($b->remaining_weight_kg / max(0.1, $b->average_weight_per_bird))));
+                $fallbackBirds = ((float) ($b->average_weight_per_bird ?? 0) > 0)
+                    ? (int) round((float) $b->remaining_weight_kg / (float) $b->average_weight_per_bird)
+                    : 0;
+                $this->remainingInputs[$b->id] = (string) ((int) ($b->remaining_bird_count ?? $fallbackBirds));
             }
         }
 

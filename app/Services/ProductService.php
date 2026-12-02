@@ -130,7 +130,6 @@ class ProductService
 
     public function invalidateCache(): void
     {
-        Cache::forget('products_catalog_active');
-        Cache::forget('dashboard_metrics_'.now()->toDateString());
+        Cache::flush();
     }
 }

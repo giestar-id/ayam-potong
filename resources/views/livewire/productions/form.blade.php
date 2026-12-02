@@ -36,8 +36,8 @@
                 </div>
             </div>
 
-            <!-- Baris 2: Jumlah Kilo, Total Modal Beli, & Berat Rata-rata per Ekor -->
-            <div class="grid gap-5 sm:grid-cols-3">
+            <!-- Baris 2: Jumlah Kilo, Total Modal Beli, Berat Rata-rata per Ekor, & Sisa Kemarin -->
+            <div class="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label for="live_weight_kg" class="block text-xs font-semibold text-slate-700 mb-1.5">
                         Jumlah kilo ayam hidup (kg) *
@@ -65,10 +65,21 @@
                         Berat rata-rata / ekor (kg) <span class="text-slate-400 font-normal">(Opsional)</span>
                     </label>
                     <div class="relative flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm transition focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/20">
-                        <input id="average_weight_per_bird" wire:model.live.debounce.300ms="average_weight_per_bird" type="number" step="0.01" min="0" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 1.8 (Opsional)">
+                        <input id="average_weight_per_bird" wire:model.live.debounce.300ms="average_weight_per_bird" type="number" step="0.01" min="0" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 1.8">
                         <span class="ml-2 text-xs font-bold text-slate-400">kg/ekor</span>
                     </div>
                     @error('average_weight_per_bird') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </div>
+
+                <div>
+                    <label for="carryover_bird_count" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Sisa ayam kemarin (ekor) <span class="text-slate-400 font-normal">(Opsional)</span>
+                    </label>
+                    <div class="relative flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm transition focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/20">
+                        <input id="carryover_bird_count" wire:model.live.debounce.300ms="carryover_bird_count" type="number" step="1" min="0" class="w-full border-0 bg-transparent p-0 text-sm font-semibold text-brand-primary placeholder:font-normal placeholder:text-slate-400 outline-none focus:outline-none focus:ring-0" placeholder="Contoh: 10">
+                        <span class="ml-2 text-xs font-bold text-slate-400">ekor</span>
+                    </div>
+                    @error('carryover_bird_count') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>
 
@@ -76,7 +87,7 @@
             <div class="rounded-xl border border-blue-100 bg-[#eef4ff] p-4 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p class="font-semibold text-brand-primary">Harga Beli per kg (Dihitung Otomatis oleh Sistem)</p>
+                        <p class="font-semibold text-brand-primary">Harga Beli per kg (Di luar sisa kemarin)</p>
                         <p class="mt-1 text-2xl font-bold text-brand-primary">
                             Rp {{ number_format($this->calculatedBuyPricePerKg, 0, ',', '.') }}
                             <span class="text-sm font-normal text-slate-600">/ kg</span>
@@ -84,7 +95,7 @@
                     </div>
                     @if((float) $average_weight_per_bird > 0 && (float) $live_weight_kg > 0)
                         <div class="rounded-lg bg-blue-100 px-3 py-1.5 text-xs font-bold text-brand-primary text-right">
-                            <span>Estimasi: ± {{ (int) round((float) $live_weight_kg / (float) $average_weight_per_bird) }} ekor</span>
+                            <span>Estimasi: ± {{ (int) round($this->totalCombinedWeightKg / (float) $average_weight_per_bird) }} ekor</span>
                             <span class="block text-[10px] font-normal text-slate-500">({{ number_format((float) $average_weight_per_bird, 2, ',', '.') }} kg/ekor)</span>
                         </div>
                     @else
@@ -94,8 +105,20 @@
                     @endif
                 </div>
                 <p class="mt-2 text-brand-textGray">
-                    Rumus: Total Modal (Rp {{ number_format((float) $total_cost, 0, ',', '.') }}) ÷ Kilo Ayam ({{ (float) $live_weight_kg > 0 ? number_format((float) $live_weight_kg, 2, ',', '.') : '0' }} kg)
+                    Rumus: Modal Beli (Rp {{ number_format((float) $total_cost, 0, ',', '.') }}) ÷ Kilo Beli ({{ (float) $live_weight_kg > 0 ? number_format((float) $live_weight_kg, 2, ',', '.') : '0' }} kg)
                 </p>
+                @if($this->carryoverWeightKg > 0)
+                    <div class="mt-3 rounded-lg border border-blue-200 bg-white/80 p-2.5 space-y-1 text-[11px]">
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Tambahan sisa kemarin ({{ (int) $carryover_bird_count }} ekor × {{ number_format((float) $average_weight_per_bird, 2, ',', '.') }} kg):</span>
+                            <span class="font-semibold text-brand-primary">+{{ number_format($this->carryoverWeightKg, 2, ',', '.') }} kg · +Rp {{ number_format($this->carryoverCost, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between border-t border-blue-100 pt-1 font-bold text-brand-textDark">
+                            <span>Total gabung hari ini (Berat &amp; Modal Batch):</span>
+                            <span class="text-brand-primary">{{ number_format($this->totalCombinedWeightKg, 2, ',', '.') }} kg · Rp {{ number_format($this->totalCombinedCost, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <!-- Baris 3: Catatan / Supplier -->

@@ -17,6 +17,9 @@ class ProductionBatch extends Model
         'buy_price_per_kg',
         'average_weight_per_bird',
         'live_bird_count',
+        'carryover_bird_count',
+        'carryover_weight_kg',
+        'carryover_cost',
         'raw_material_cost',
         'additional_cost',
         'total_output_weight_kg',
@@ -37,6 +40,9 @@ class ProductionBatch extends Model
             'buy_price_per_kg' => 'decimal:2',
             'average_weight_per_bird' => 'decimal:2',
             'live_bird_count' => 'integer',
+            'carryover_bird_count' => 'integer',
+            'carryover_weight_kg' => 'decimal:2',
+            'carryover_cost' => 'decimal:2',
             'raw_material_cost' => 'decimal:2',
             'additional_cost' => 'decimal:2',
             'total_output_weight_kg' => 'decimal:2',
@@ -134,14 +140,15 @@ class ProductionBatch extends Model
         $deadWeight = (float) ($this->dead_weight_kg ?? 0);
         $buyPrice = $this->effective_buy_price_per_kg;
 
-        $usedWeightKg = max(0.0, round($liveWeight - $remainingWeight - $deadWeight, 2));
+        // Berat ayam disembelih hari itu = berat awal - (sisa hidup + ayam mati)
+        $usedWeightKg = max(0.0, round($liveWeight - ($remainingWeight + $deadWeight), 2));
         $usedCost = round($usedWeightKg * $buyPrice, 2);
         $remainingCost = $buyPrice > 0 ? round($remainingWeight * $buyPrice, 2) : 0.0;
         $deadCost = $this->dead_cost ?? 0.0;
         $remainingBirds = (int) ($this->remaining_bird_count ?? 0);
         $deadBirds = (int) ($this->dead_bird_count ?? 0);
 
-        // Penyusutan: modal kotor keluar dikurangi hasil terjual di kasir POS
+        // Penyusutan: berat ayam disembelih dikurangi hasil terjual di kasir POS
         $shrinkageKg = max(0.0, round($usedWeightKg - $soldWeightKg, 2));
         $shrinkagePct = $usedWeightKg > 0 ? round(($shrinkageKg / $usedWeightKg) * 100, 2) : 0.0;
 
@@ -156,6 +163,7 @@ class ProductionBatch extends Model
             'sold_weight_kg' => $soldWeightKg,
             'total_revenue' => $totalRevenue,
             'used_weight_kg' => $usedWeightKg,
+            'slaughtered_weight_kg' => $usedWeightKg,
             'used_cost' => $usedCost,
             'remaining_weight_kg' => $remainingWeight,
             'remaining_bird_count' => $remainingBirds,
@@ -164,6 +172,9 @@ class ProductionBatch extends Model
             'dead_birds' => $deadBirds,
             'dead_weight_kg' => $deadWeight,
             'dead_cost' => $deadCost,
+            'carryover_bird_count' => (int) ($this->carryover_bird_count ?? 0),
+            'carryover_weight_kg' => (float) ($this->carryover_weight_kg ?? 0),
+            'carryover_cost' => (float) ($this->carryover_cost ?? 0),
             'average_weight_per_bird' => $this->average_weight_per_bird,
             'remaining_cost' => $remainingCost,
             'shrinkage_kg' => $shrinkageKg,

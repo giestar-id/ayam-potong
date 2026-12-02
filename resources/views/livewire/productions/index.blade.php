@@ -195,7 +195,12 @@
                                 </td>
                             @endif
                             <td class="whitespace-nowrap text-right font-medium text-xs">
-                                {{ (int) ($batch->remaining_bird_count ?? round($batch->remaining_weight_kg / max(0.1, $batch->average_weight_per_bird))) }} ekor
+                                @php
+                                    $remBirdDisplay = $batch->remaining_bird_count !== null
+                                        ? (int) $batch->remaining_bird_count
+                                        : ((float) ($batch->average_weight_per_bird ?? 0) > 0 ? (int) round((float) $batch->remaining_weight_kg / (float) $batch->average_weight_per_bird) : 0);
+                                @endphp
+                                {{ $remBirdDisplay }} ekor
                                 <span class="block text-[10px] text-brand-textGray">±{{ number_format($batch->remaining_weight_kg, 1, ',', '.') }} kg</span>
                             </td>
                             @if($isOwnerProd)
