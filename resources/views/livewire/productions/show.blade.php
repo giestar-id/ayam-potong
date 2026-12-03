@@ -40,7 +40,9 @@
             <span class="text-xs font-semibold text-brand-textDark truncate">{{ $isOwnerBatch ? 'Modal Beli Awal' : 'Bobot Beli Awal' }}</span>
             <div class="my-2">
                 @if($isOwnerBatch)
-                    @php($netBatchModal = max(0, (float) $batch->raw_material_cost - (float) ($batch->remaining_cost ?? 0)))
+                    @php
+                        $netBatchModal = max(0, (float) $batch->raw_material_cost - (float) ($batch->remaining_cost ?? 0));
+                    @endphp
                     <p class="card-fit-value text-brand-textDark font-bold" title="Rp {{ number_format($netBatchModal, 0, ',', '.') }}">Rp {{ number_format($netBatchModal, 0, ',', '.') }}</p>
                     <p class="text-xs font-medium text-brand-textGray mt-0.5 truncate" title="{{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg">
                         {{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg (Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}/kg)
