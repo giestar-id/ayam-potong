@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\ImageUploadService;
 use App\Services\ProductService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
     public function __construct(
-        protected ProductService $productService
+        protected ProductService $productService,
+        protected ImageUploadService $imageUploadService
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -63,17 +63,13 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('products', 'public');
+            $validated['image'] = $this->imageUploadService->storeAsWebp($request->file('image'), 'products', 'public');
         } elseif ($request->filled('image') && is_string($request->image)) {
             $rawImage = $request->image;
             if (str_starts_with($rawImage, 'data:image')) {
-                if (preg_match('/^data:image\/(\w+);base64,/', $rawImage, $type)) {
-                    $rawImage = substr($rawImage, strpos($rawImage, ',') + 1);
-                    $ext = strtolower($type[1]) === 'jpeg' ? 'jpg' : strtolower($type[1]);
-                    $decoded = base64_decode($rawImage);
-                    $fileName = 'products/'.Str::uuid().'.'.$ext;
-                    Storage::disk('public')->put($fileName, $decoded);
-                    $validated['image'] = $fileName;
+                $storedPath = $this->imageUploadService->storeBase64AsWebp($rawImage, 'products', 'public');
+                if ($storedPath !== null) {
+                    $validated['image'] = $storedPath;
                 }
             } elseif (str_starts_with($rawImage, 'http://') || str_starts_with($rawImage, 'https://') || str_starts_with($rawImage, 'products/')) {
                 $validated['image'] = $rawImage;
@@ -119,18 +115,19 @@ class ProductController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
+        $oldImage = $product->image;
+        $hasNewImage = false;
+
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('products', 'public');
+            $validated['image'] = $this->imageUploadService->storeAsWebp($request->file('image'), 'products', 'public');
+            $hasNewImage = true;
         } elseif ($request->filled('image') && is_string($request->image)) {
             $rawImage = $request->image;
             if (str_starts_with($rawImage, 'data:image')) {
-                if (preg_match('/^data:image\/(\w+);base64,/', $rawImage, $type)) {
-                    $rawImage = substr($rawImage, strpos($rawImage, ',') + 1);
-                    $ext = strtolower($type[1]) === 'jpeg' ? 'jpg' : strtolower($type[1]);
-                    $decoded = base64_decode($rawImage);
-                    $fileName = 'products/'.Str::uuid().'.'.$ext;
-                    Storage::disk('public')->put($fileName, $decoded);
-                    $validated['image'] = $fileName;
+                $storedPath = $this->imageUploadService->storeBase64AsWebp($rawImage, 'products', 'public');
+                if ($storedPath !== null) {
+                    $validated['image'] = $storedPath;
+                    $hasNewImage = true;
                 }
             } elseif (str_starts_with($rawImage, 'http://') || str_starts_with($rawImage, 'https://') || str_starts_with($rawImage, 'products/')) {
                 $validated['image'] = $rawImage;
@@ -138,6 +135,10 @@ class ProductController extends Controller
         }
 
         $product = $this->productService->updateProduct($product, $validated);
+
+        if ($hasNewImage && $oldImage && $oldImage !== $product->image) {
+            $this->imageUploadService->deleteIfLocal($oldImage, 'public');
+        }
 
         return response()->json([
             'success' => true,

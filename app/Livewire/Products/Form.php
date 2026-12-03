@@ -3,6 +3,7 @@
 namespace App\Livewire\Products;
 
 use App\Models\Product;
+use App\Services\ImageUploadService;
 use App\Services\ProductService;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -62,7 +63,7 @@ class Form extends Component
         $this->image = null;
     }
 
-    public function save(ProductService $productService): mixed
+    public function save(ProductService $productService, ImageUploadService $imageUploadService): mixed
     {
         $this->authorize('owner');
 
@@ -94,13 +95,21 @@ class Form extends Component
             'is_active' => $this->is_active,
         ];
 
+        $oldImage = null;
+        if ($this->productId) {
+            $product = Product::findOrFail($this->productId);
+            $oldImage = $product->image;
+        }
+
         if ($this->image) {
-            $data['image'] = $this->image->store('products', 'public');
+            $data['image'] = $imageUploadService->storeAsWebp($this->image, 'products', 'public');
         }
 
         if ($this->productId) {
-            $product = Product::findOrFail($this->productId);
             $productService->updateProduct($product, $data);
+            if ($this->image && $oldImage && $oldImage !== ($data['image'] ?? null)) {
+                $imageUploadService->deleteIfLocal($oldImage, 'public');
+            }
             session()->flash('success', "Produk {$product->name} berhasil diperbarui.");
         } else {
             $product = $productService->createProduct($data);
