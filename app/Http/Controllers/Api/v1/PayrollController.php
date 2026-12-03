@@ -117,4 +117,22 @@ class PayrollController extends Controller
             'data' => $payroll,
         ], 201);
     }
+
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (owner) yang memiliki hak akses untuk menghapus slip gaji.',
+            ], 403);
+        }
+
+        $payroll = Payroll::findOrFail($id);
+        $this->payrollService->deletePayroll($payroll);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Slip gaji berhasil dihapus dan pengeluaran kas terkait telah dibersihkan.',
+        ]);
+    }
 }

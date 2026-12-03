@@ -103,6 +103,19 @@ class Index extends Component
         }
     }
 
+    public function deleteManualEntry(int $id, CashFlowService $cashFlowService): void
+    {
+        $this->authorize('owner');
+
+        try {
+            $entry = CashFlow::findOrFail($id);
+            $cashFlowService->deleteManualEntry($entry);
+            session()->flash('success', 'Catatan kas manual berhasil dihapus.');
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
     public function render(): View
     {
         $type = $this->direction === 'Pemasukan' ? 'income' : 'expense';

@@ -61,6 +61,7 @@ Route::prefix('v1')->as('api.')->group(function () {
         Route::get('/reports/export-link', [ReportExportController::class, 'generateSignedLink']);
         Route::get('/cash-flows', [CashFlowController::class, 'index']);
         Route::post('/cash-flows', [CashFlowController::class, 'store']);
+        Route::delete('/cash-flows/{id}', [CashFlowController::class, 'destroy']);
 
         // Productions
         Route::get('/productions', [ProductionController::class, 'index']);
@@ -76,5 +77,6 @@ Route::prefix('v1')->as('api.')->group(function () {
         Route::apiResource('employees', EmployeeController::class)->except(['index']);
         Route::get('/payrolls', [PayrollController::class, 'index']);
         Route::post('/payrolls', [PayrollController::class, 'store']);
+        Route::delete('/payrolls/{id}', [PayrollController::class, 'destroy']);
     });
 });

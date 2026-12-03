@@ -83,4 +83,30 @@ class CashFlowController extends Controller
             'data' => $flow,
         ], 201);
     }
+
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (owner) yang memiliki hak akses untuk menghapus catatan arus kas.',
+            ], 403);
+        }
+
+        $flow = CashFlow::findOrFail($id);
+
+        try {
+            $this->cashFlowService->deleteManualEntry($flow);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Catatan kas manual berhasil dihapus.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
 }

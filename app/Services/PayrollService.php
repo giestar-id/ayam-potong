@@ -62,6 +62,19 @@ class PayrollService
         });
     }
 
+    public function deletePayroll(Payroll $payroll): void
+    {
+        DB::transaction(function () use ($payroll) {
+            CashFlow::where('reference_type', Payroll::class)
+                ->where('reference_id', $payroll->id)
+                ->delete();
+
+            $payroll->delete();
+        });
+
+        $this->invalidateCache();
+    }
+
     public function invalidateCache(): void
     {
         Cache::flush();

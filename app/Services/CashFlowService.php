@@ -68,8 +68,18 @@ class CashFlowService
     }
 
     /**
-     * PRD 3.1 & 5.1 / 5.2 Dashboard Summary terpadu dengan Laravel Local Cache
+     * Hapus catatan arus kas manual (bukan catatan otomatis dari penjualan/produksi/gaji)
      */
+    public function deleteManualEntry(CashFlow $entry): void
+    {
+        if ($entry->reference_type !== null) {
+            throw new InvalidArgumentException('Catatan arus kas otomatis tidak dapat dihapus langsung. Hapus dari modul sumbernya.');
+        }
+
+        $entry->delete();
+        $this->invalidateCache();
+    }
+
     public function getDashboardSummary(?string $startDate = null, ?string $endDate = null): array
     {
         $cacheKey = 'dashboard_metrics_'.($startDate ?? 'default').'_'.($endDate ?? 'default');
