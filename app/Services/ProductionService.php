@@ -94,7 +94,6 @@ class ProductionService
         $batch = DB::transaction(function () use (
             $batchNumber,
             $date,
-            $boughtWeight,
             $totalLiveWeight,
             $buyPrice,
             $avgWeight,
@@ -103,7 +102,6 @@ class ProductionService
             $carryoverCost,
             $data,
             $remainingWeight,
-            $boughtCost,
             $totalRawCost
         ) {
             $batch = ProductionBatch::create([
@@ -123,18 +121,8 @@ class ProductionService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // Sinkronisasi uang kas keluar hanya untuk pembelian ayam baru hari itu (di luar sisa kemarin)
-            if ($boughtCost > 0) {
-                CashFlow::create([
-                    'type' => 'expense',
-                    'category' => 'production_cost',
-                    'reference_type' => ProductionBatch::class,
-                    'reference_id' => $batch->id,
-                    'transaction_date' => $date,
-                    'amount' => $boughtCost,
-                    'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeight} kg)",
-                ]);
-            }
+            // Sinkronisasi modal/pengeluaran kas batch hari ini (total modal dikurangi sisa ayam hidup)
+            $this->syncBatchCashFlow($batch);
 
             return $batch;
         });
@@ -218,36 +206,7 @@ class ProductionService
                 'notes' => array_key_exists('notes', $data) ? $data['notes'] : $batch->notes,
             ]);
 
-            $cashFlow = CashFlow::where('reference_type', ProductionBatch::class)
-                ->where('reference_id', $batch->id)
-                ->where('category', 'production_cost')
-                ->where('description', 'like', 'Bahan baku ayam hidup:%')
-                ->first();
-
-            $cashExpenseAmount = max(0.0, round($rawCost - (float) ($batch->carryover_cost ?? 0), 2));
-            $boughtWeightForDesc = max(0.0, round($liveWeight - (float) ($batch->carryover_weight_kg ?? 0), 2));
-
-            if ($cashExpenseAmount > 0) {
-                if ($cashFlow) {
-                    $cashFlow->update([
-                        'transaction_date' => $date,
-                        'amount' => $cashExpenseAmount,
-                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeightForDesc} kg)",
-                    ]);
-                } else {
-                    CashFlow::create([
-                        'type' => 'expense',
-                        'category' => 'production_cost',
-                        'reference_type' => ProductionBatch::class,
-                        'reference_id' => $batch->id,
-                        'transaction_date' => $date,
-                        'amount' => $cashExpenseAmount,
-                        'description' => "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$boughtWeightForDesc} kg)",
-                    ]);
-                }
-            } elseif ($cashFlow) {
-                $cashFlow->delete();
-            }
+            $this->syncBatchCashFlow($batch->fresh());
 
             $summary = $batch->fresh()->getPosSummary();
             $batch->update(['shrinkage_kg' => $summary['shrinkage_kg']]);
@@ -329,13 +288,68 @@ class ProductionService
             'dead_cost' => $deadCost,
         ]);
 
+        // Kurangi modal/pengeluaran kas hari ini sebesar nilai sisa ayam hidup
+        $freshBatch = $batch->fresh();
+        $this->syncBatchCashFlow($freshBatch);
+
         // Perbarui nilai penyusutan tersimpan (berat awal - (sisa + mati) - terjual POS)
-        $summary = $batch->fresh()->getPosSummary();
+        $summary = $freshBatch->getPosSummary();
         $batch->update(['shrinkage_kg' => $summary['shrinkage_kg']]);
 
         $this->invalidateCache();
 
         return $batch->fresh();
+    }
+
+    /**
+     * Sinkronisasi catatan Pengeluaran Kas batch:
+     * Modal hari ini = Total Modal Batch (Beli Baru + Carryover Kemarin) - Nilai Sisa Ayam Hidup.
+     * Sehingga saat sisa ayam hidup diinput, modal/pengeluaran hari itu langsung berkurang,
+     * dan nilai sisa tersebut otomatis menjadi beban modal di batch keesokan harinya.
+     */
+    protected function syncBatchCashFlow(ProductionBatch $batch): void
+    {
+        $date = $batch->production_date ? $batch->production_date->toDateString() : now()->toDateString();
+        $rawCost = (float) ($batch->raw_material_cost ?? 0.0);
+        $remainingCost = (float) ($batch->remaining_cost ?? 0.0);
+        $netExpenseAmount = max(0.0, round($rawCost - $remainingCost, 2));
+
+        $liveWeight = (float) ($batch->live_weight_kg ?? 0.0);
+        $remWeight = (float) ($batch->remaining_weight_kg ?? 0.0);
+        $effectiveWeight = max(0.0, round($liveWeight - $remWeight, 2));
+
+        $desc = "Bahan baku ayam hidup: Batch {$batch->batch_number} ({$effectiveWeight} kg)";
+        if ($remWeight > 0) {
+            $desc .= " • sisa {$remWeight} kg";
+        }
+
+        $cashFlow = CashFlow::where('reference_type', ProductionBatch::class)
+            ->where('reference_id', $batch->id)
+            ->where('category', 'production_cost')
+            ->where('description', 'like', 'Bahan baku ayam hidup:%')
+            ->first();
+
+        if ($netExpenseAmount > 0) {
+            if ($cashFlow) {
+                $cashFlow->update([
+                    'transaction_date' => $date,
+                    'amount' => $netExpenseAmount,
+                    'description' => $desc,
+                ]);
+            } else {
+                CashFlow::create([
+                    'type' => 'expense',
+                    'category' => 'production_cost',
+                    'reference_type' => ProductionBatch::class,
+                    'reference_id' => $batch->id,
+                    'transaction_date' => $date,
+                    'amount' => $netExpenseAmount,
+                    'description' => $desc,
+                ]);
+            }
+        } elseif ($cashFlow) {
+            $cashFlow->delete();
+        }
     }
 
     public function updateStage(ProductionBatch $batch, array $data): ProductionBatch

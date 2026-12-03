@@ -15,7 +15,7 @@ class ProductionBatchCarryoverAndShrinkageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_carryover_adds_weight_and_cost_when_average_weight_is_given_and_cashflow_excludes_carryover(): void
+    public function test_carryover_adds_weight_and_cost_when_average_weight_is_given_and_cashflow_tracks_net_modal(): void
     {
         $service = app(ProductionService::class);
 
@@ -34,10 +34,11 @@ class ProductionBatchCarryoverAndShrinkageTest extends TestCase
         $this->assertEquals(118.0, (float) $batch->live_weight_kg);
         $this->assertEquals(2596000.0, (float) $batch->raw_material_cost);
 
-        // CashFlow hari itu harus murni modal pembelian baru (di luar sisa kemarin)
+        // CashFlow hari itu mencatat modal penuh batch hari itu (beli baru + carryover)
+        // karena modal sisa kemarin sudah dikurangi dari CashFlow hari kemarin.
         $cf = CashFlow::where('reference_id', $batch->id)->first();
         $this->assertNotNull($cf);
-        $this->assertEquals(2200000.0, (float) $cf->amount);
+        $this->assertEquals(2596000.0, (float) $cf->amount);
     }
 
     public function test_carryover_does_not_convert_when_average_weight_is_omitted(): void
@@ -111,5 +112,11 @@ class ProductionBatchCarryoverAndShrinkageTest extends TestCase
         $this->assertEquals(76.0, (float) $summary['used_weight_kg']);
         $this->assertEquals(16.0, (float) $summary['shrinkage_kg']);
         $this->assertEquals(16.0, (float) $updated->shrinkage_kg);
+
+        // Saat sisa ayam hidup (20 kg @ Rp 22.000 = Rp 440.000) diinput,
+        // modal/pengeluaran kas hari itu otomatis berkurang: Rp 2.200.000 - Rp 440.000 = Rp 1.760.000
+        $cf = CashFlow::where('reference_id', $updated->id)->first();
+        $this->assertNotNull($cf);
+        $this->assertEquals(1760000.0, (float) $cf->amount);
     }
 }
