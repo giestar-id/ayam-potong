@@ -121,6 +121,12 @@ class Index extends Component
         $type = $this->direction === 'Pemasukan' ? 'income' : 'expense';
         $query = CashFlow::where('type', $type);
 
+        // Halaman Pemasukan hanya menampilkan pemasukan di luar kasir (manual),
+        // agar tidak duplikat dengan halaman Penjualan & Piutang.
+        if ($type === 'income') {
+            $query->whereNull('reference_type');
+        }
+
         if ($this->search !== '') {
             $search = trim($this->search);
             $query->where(function ($q) use ($search) {
@@ -139,7 +145,7 @@ class Index extends Component
 
         $flows = $query->latest('transaction_date')->latest('id')->paginate($this->perPage);
 
-        $totalIncome = CashFlow::where('type', 'income')->sum('amount');
+        $totalIncome = CashFlow::where('type', 'income')->whereNull('reference_type')->sum('amount');
         $totalExpense = CashFlow::where('type', 'expense')->sum('amount');
 
         return view('livewire.cash.index', [

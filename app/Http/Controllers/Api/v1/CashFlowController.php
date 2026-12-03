@@ -26,7 +26,20 @@ class CashFlowController extends Controller
         $query = CashFlow::query();
 
         if ($request->filled('type')) {
-            $query->where('type', $request->query('type'));
+            $type = $request->query('type');
+            $query->where('type', $type);
+            if ($type === 'income' && ! $request->boolean('include_sales')) {
+                $query->whereNull('reference_type');
+            }
+        } else {
+            // Saat menampilkan daftar umum arus kas, kecualikan pemasukan otomatis dari kasir
+            // agar halaman Pemasukan hanya menampilkan pemasukan di luar kasir.
+            $query->where(function ($q) {
+                $q->where('type', 'expense')
+                    ->orWhere(function ($inc) {
+                        $inc->where('type', 'income')->whereNull('reference_type');
+                    });
+            });
         }
 
         if ($request->filled('category')) {

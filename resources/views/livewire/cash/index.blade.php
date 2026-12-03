@@ -30,10 +30,10 @@
             <x-stat label="Upah & gaji karyawan" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'expense')->where('category', 'payroll')->sum('amount'), 0, ',', '.')" note="Gaji mingguan tim potong" icon="wallet"/>
             <x-stat label="Utilitas & operasional" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'expense')->where('category', 'operational_utility')->sum('amount'), 0, ',', '.')" note="Es batu, gas LPG, plastik" icon="up"/>
         @else
-            <x-stat label="Total pemasukan" :value="'Rp ' . number_format($totalIncome, 0, ',', '.')" note="Total uang kas masuk" icon="down"/>
-            <x-stat label="Penjualan kasir POS" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'income')->where('category', 'sales')->sum('amount'), 0, ',', '.')" note="Penerimaan langsung" icon="sales"/>
-            <x-stat label="Penerimaan cicilan piutang" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'income')->where('category', 'debt_payment')->sum('amount'), 0, ',', '.')" note="Pelunasan tempo" icon="down"/>
-            <x-stat label="Pemasukan lain-lain" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'income')->where('category', 'other')->sum('amount'), 0, ',', '.')" note="Modal & lain-lain" icon="wallet"/>
+            <x-stat label="Total pemasukan luar kasir" :value="'Rp ' . number_format($totalIncome, 0, ',', '.')" note="Pemasukan di luar penjualan POS" icon="down"/>
+            <x-stat label="Jumlah catatan" :value="number_format(\App\Models\CashFlow::where('type', 'income')->whereNull('reference_type')->count(), 0, ',', '.') . ' transaksi'" note="Total entri pemasukan manual" icon="wallet"/>
+            <x-stat label="Pemasukan bulan ini" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'income')->whereNull('reference_type')->whereMonth('transaction_date', now()->month)->whereYear('transaction_date', now()->year)->sum('amount'), 0, ',', '.')" note="Akumulasi bulan berjalan" icon="down"/>
+            <x-stat label="Pemasukan hari ini" :value="'Rp ' . number_format(\App\Models\CashFlow::where('type', 'income')->whereNull('reference_type')->whereDate('transaction_date', now()->toDateString())->sum('amount'), 0, ',', '.')" note="Tercatat hari ini" icon="wallet"/>
         @endif
     </div>
 

@@ -285,6 +285,10 @@ class ReportExportController extends Controller
             ->latest('transaction_date')
             ->latest('id');
 
+        if (! $isExpense) {
+            $query->whereNull('reference_type');
+        }
+
         if ($category !== '') {
             $query->where('category', $category);
         }
