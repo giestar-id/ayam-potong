@@ -9,18 +9,28 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class TransactionService
 {
-    public function generateInvoiceNumber(): string
+    public function generateInvoiceNumber(?string $transactionDate = null): string
     {
-        $dateStr = now()->format('Ymd');
-        $countToday = Sale::whereDate('created_at', now()->toDateString())->count() + 1;
+        $dateObj = $transactionDate ? Carbon::parse($transactionDate) : now();
+        $dateStr = $dateObj->format('Ymd');
+        $prefix = 'INV-'.$dateStr.'-';
 
-        return 'INV-'.$dateStr.'-'.str_pad((string) $countToday, 4, '0', STR_PAD_LEFT);
+        $seq = Sale::where('invoice_number', 'like', $prefix.'%')->count() + 1;
+        $candidate = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+
+        while (Sale::where('invoice_number', $candidate)->exists()) {
+            $seq++;
+            $candidate = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     /**
@@ -50,8 +60,8 @@ class TransactionService
         }
 
         return DB::transaction(function () use ($data, $user) {
-            $invoiceNumber = $data['invoice_number'] ?? $this->generateInvoiceNumber();
             $transactionDate = $data['transaction_date'] ?? now()->toDateString();
+            $invoiceNumber = $data['invoice_number'] ?? $this->generateInvoiceNumber($transactionDate);
             $customerId = $data['customer_id'] ?? null;
             $customer = $customerId ? Customer::find($customerId) : null;
 

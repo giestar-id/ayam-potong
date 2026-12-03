@@ -47,6 +47,47 @@ class SaleController extends Controller
         ]);
     }
 
+    public function store(Request $request): JsonResponse
+    {
+        if (! $request->user()?->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik (Owner) yang memiliki hak akses untuk mencatat transaksi penjualan manual.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'customer_id' => 'nullable|exists:customers,id',
+            'transaction_date' => 'nullable|date',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|numeric|gt:0',
+            'items.*.unit_price' => 'nullable|numeric|min:0',
+            'items.*.notes' => 'nullable|string',
+            'discount_type' => 'nullable|in:none,percent,fixed',
+            'discount_value' => 'nullable|numeric|min:0',
+            'rounding_adjustment' => 'nullable|numeric',
+            'paid_amount' => 'required|numeric|min:0',
+            'due_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        try {
+            $sale = $this->transactionService->createSale($validated, $request->user());
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Transaksi penjualan manual berhasil dicatat.',
+                'data' => $sale->load(['customer', 'user', 'items.product', 'debtPayments']),
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
     public function show(int $id): JsonResponse
     {
         $sale = Sale::with(['customer', 'user', 'items.product', 'debtPayments'])->findOrFail($id);

@@ -51,6 +51,7 @@ Route::prefix('v1')->as('api.')->group(function () {
         Route::post('/pos/checkout', [PosController::class, 'checkout']);
         Route::get('/pos/receipt/{id}', [PosController::class, 'receipt']);
         Route::get('/sales', [SaleController::class, 'index']);
+        Route::post('/sales', [SaleController::class, 'store']);
         Route::get('/sales/{id}', [SaleController::class, 'show']);
         Route::delete('/sales/{id}', [SaleController::class, 'destroy']);
         Route::post('/sales/{id}/pay-debt', [SaleController::class, 'payDebt']);
