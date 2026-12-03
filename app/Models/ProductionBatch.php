@@ -89,11 +89,11 @@ class ProductionBatch extends Model
     public function getDeadCostAttribute(): ?float
     {
         if (isset($this->attributes['dead_cost']) && (float) $this->attributes['dead_cost'] > 0) {
-            return (float) $this->attributes['dead_cost'];
+            return round((float) $this->attributes['dead_cost'], 0);
         }
 
         if ($this->effective_buy_price_per_kg > 0 && (float) ($this->dead_weight_kg ?? 0) > 0) {
-            return round((float) $this->dead_weight_kg * $this->effective_buy_price_per_kg, 2);
+            return round((float) $this->dead_weight_kg * $this->effective_buy_price_per_kg, 0);
         }
 
         return null;
@@ -110,22 +110,22 @@ class ProductionBatch extends Model
 
     public function getUsedCostAttribute(): float
     {
-        $rawCost = (float) $this->raw_material_cost;
-        $remCost = (float) ($this->remaining_cost ?? 0.0);
+        $rawCost = round((float) $this->raw_material_cost, 0);
+        $remCost = round((float) ($this->remaining_cost ?? 0.0), 0);
 
         // Modal terpakai hari ini = total modal batch - nilai sisa ayam hidup.
         // Ayam mati tetap menjadi beban modal hari ini (bukan pengurang modal) sehingga menurunkan keuntungan.
         if ($rawCost > 0) {
-            return max(0.0, round($rawCost - $remCost, 2));
+            return max(0.0, round($rawCost - $remCost, 0));
         }
 
-        return round(($this->used_weight_kg + (float) ($this->dead_weight_kg ?? 0)) * $this->effective_buy_price_per_kg, 2);
+        return round(($this->used_weight_kg + (float) ($this->dead_weight_kg ?? 0)) * $this->effective_buy_price_per_kg, 0);
     }
 
     public function getRemainingCostAttribute(): ?float
     {
         if ($this->effective_buy_price_per_kg > 0) {
-            return round((float) $this->remaining_weight_kg * $this->effective_buy_price_per_kg, 2);
+            return round((float) $this->remaining_weight_kg * $this->effective_buy_price_per_kg, 0);
         }
 
         return null;
@@ -135,7 +135,7 @@ class ProductionBatch extends Model
     {
         $dateStr = $this->production_date ? $this->production_date->toDateString() : now()->toDateString();
         $sales = Sale::whereDate('transaction_date', $dateStr)->get();
-        $totalRevenue = (float) $sales->sum('grand_total');
+        $totalRevenue = round((float) $sales->sum('grand_total'), 0);
         $saleIds = $sales->pluck('id');
 
         $soldWeightKg = (float) SaleItem::whereIn('sale_id', $saleIds)
@@ -151,13 +151,14 @@ class ProductionBatch extends Model
 
         // Berat ayam disembelih hari itu = berat awal - (sisa hidup + ayam mati)
         $usedWeightKg = max(0.0, round($liveWeight - ($remainingWeight + $deadWeight), 2));
-        $remainingCost = $buyPrice > 0 ? round($remainingWeight * $buyPrice, 2) : 0.0;
-        $deadCost = $this->dead_cost ?? 0.0;
+        // Seluruh nilai Rupiah dibulatkan ke bilangan bulat Rupiah agar Web & Mobile identik persis
+        $remainingCost = $buyPrice > 0 ? round($remainingWeight * $buyPrice, 0) : 0.0;
+        $deadCost = round((float) ($this->dead_cost ?? 0.0), 0);
         // Modal beban hari ini = total modal batch dikurangi sisa ayam hidup saja (ayam mati tetap dihitung sebagai beban/rugi modal hari ini)
-        $rawCost = (float) $this->raw_material_cost;
+        $rawCost = round((float) $this->raw_material_cost, 0);
         $usedCost = $rawCost > 0
-            ? max(0.0, round($rawCost - $remainingCost, 2))
-            : round(($usedWeightKg + $deadWeight) * $buyPrice, 2);
+            ? max(0.0, round($rawCost - $remainingCost, 0))
+            : round(($usedWeightKg + $deadWeight) * $buyPrice, 0);
         $remainingBirds = (int) ($this->remaining_bird_count ?? 0);
         $deadBirds = (int) ($this->dead_bird_count ?? 0);
 
@@ -166,10 +167,10 @@ class ProductionBatch extends Model
         $shrinkagePct = $usedWeightKg > 0 ? round(($shrinkageKg / $usedWeightKg) * 100, 2) : 0.0;
 
         // HPP Daging Terjual: Modal beban hari ini (termasuk rugi ayam mati) dibagi total kg daging terjual
-        $hppPerKgSold = $soldWeightKg > 0 ? round($usedCost / $soldWeightKg, 2) : 0.0;
+        $hppPerKgSold = $soldWeightKg > 0 ? round($usedCost / $soldWeightKg, 0) : 0.0;
 
         // Keuntungan: omzet POS dikurangi modal beban hari ini (termasuk rugi ayam mati)
-        $profit = round($totalRevenue - $usedCost, 2);
+        $profit = round($totalRevenue - $usedCost, 0);
         $profitMargin = $totalRevenue > 0 ? round(($profit / $totalRevenue) * 100, 1) : 0.0;
 
         return [

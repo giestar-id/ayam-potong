@@ -153,20 +153,13 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Nomor batch</th>
-                        <th>Tanggal</th>
-                        <th class="text-right">Kilo beli awal</th>
+                        <th>Batch & Tanggal</th>
+                        <th class="text-right">Beli awal</th>
                         @if($isOwnerProd)
-                            <th class="text-right">Harga beli / kg</th>
                             <th class="text-right">Total modal</th>
                         @endif
-                        <th class="text-right">Sisa ayam (kg)</th>
-                        @if($isOwnerProd)
-                            <th class="text-right">Nilai sisa</th>
-                        @endif
-                        <th class="text-right">Ayam keluar</th>
-                        <th class="text-right">Penjualan POS</th>
-                        <th class="text-right">Susut (kg & %)</th>
+                        <th class="text-right">Sisa & Mati</th>
+                        <th class="text-right">Terjual POS</th>
                         @if($isOwnerProd)
                             <th class="text-right">Keuntungan</th>
                         @endif
@@ -175,47 +168,37 @@
                 </thead>
                 <tbody>
                     @forelse($batches as $batch)
-                        @php $pos = $batch->getPosSummary(); @endphp
+                        @php
+                            $pos = $batch->getPosSummary();
+                            $remBirdDisplay = $batch->remaining_bird_count !== null
+                                ? (int) $batch->remaining_bird_count
+                                : ((float) ($batch->average_weight_per_bird ?? 0) > 0 ? (int) round((float) $batch->remaining_weight_kg / (float) $batch->average_weight_per_bird) : 0);
+                            $deadBirdDisplay = (int) ($batch->dead_bird_count ?? 0);
+                        @endphp
                         <tr wire:key="batch-{{ $batch->id }}">
-                            <td class="font-semibold text-brand-primary">
-                                <a href="{{ route('productions.show', $batch->id) }}">{{ $batch->batch_number }}</a>
-                            </td>
-                            <td class="whitespace-nowrap text-brand-textGray text-xs">
-                                {{ $batch->production_date ? $batch->production_date->translatedFormat('d/m/Y') : '-' }}
+                            <td class="whitespace-nowrap">
+                                <a href="{{ route('productions.show', $batch->id) }}" class="font-semibold text-brand-primary hover:underline">{{ $batch->batch_number }}</a>
+                                <span class="block text-[10px] text-brand-textGray">
+                                    {{ $batch->production_date ? $batch->production_date->translatedFormat('d/m/Y') : '-' }}
+                                </span>
                             </td>
                             <td class="whitespace-nowrap text-right font-medium text-xs">
                                 {{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg
+                                @if($isOwnerProd)
+                                    <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}/kg</span>
+                                @endif
                             </td>
                             @if($isOwnerProd)
-                                <td class="whitespace-nowrap text-right text-brand-textGray text-xs">
-                                    Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}
-                                </td>
-                                @php
-                                    $netBatchModal = max(0, (float) $batch->raw_material_cost - (float) ($batch->remaining_cost ?? 0));
-                                @endphp
                                 <td class="whitespace-nowrap text-right font-semibold text-xs">
-                                    Rp {{ number_format($netBatchModal, 0, ',', '.') }}
+                                    Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}
                                 </td>
                             @endif
                             <td class="whitespace-nowrap text-right font-medium text-xs">
-                                @php
-                                    $remBirdDisplay = $batch->remaining_bird_count !== null
-                                        ? (int) $batch->remaining_bird_count
-                                        : ((float) ($batch->average_weight_per_bird ?? 0) > 0 ? (int) round((float) $batch->remaining_weight_kg / (float) $batch->average_weight_per_bird) : 0);
-                                @endphp
                                 {{ $remBirdDisplay }} ekor
-                                <span class="block text-[10px] text-brand-textGray">±{{ number_format($batch->remaining_weight_kg, 1, ',', '.') }} kg</span>
-                            </td>
-                            @if($isOwnerProd)
-                                <td class="whitespace-nowrap text-right text-xs text-brand-textGray">
-                                    Rp {{ number_format($batch->remaining_cost, 0, ',', '.') }}
-                                </td>
-                            @endif
-                            <td class="whitespace-nowrap text-right text-xs font-medium">
-                                {{ number_format($batch->used_weight_kg, 1, ',', '.') }} kg
-                                @if($isOwnerProd)
-                                    <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($batch->used_cost, 0, ',', '.') }}</span>
+                                @if($deadBirdDisplay > 0)
+                                    <span class="text-red-600 font-semibold">· {{ $deadBirdDisplay }} mati</span>
                                 @endif
+                                <span class="block text-[10px] text-brand-textGray">±{{ number_format($batch->remaining_weight_kg, 1, ',', '.') }} kg</span>
                             </td>
                             <td class="whitespace-nowrap text-right text-xs">
                                 <span class="font-semibold text-brand-primary">{{ number_format($pos['sold_weight_kg'], 1, ',', '.') }} kg</span>
@@ -223,15 +206,12 @@
                                     <span class="block text-[10px] text-brand-textGray">Rp {{ number_format($pos['total_revenue'], 0, ',', '.') }}</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-xs">
-                                <span class="font-medium text-red-700">-{{ number_format($pos['shrinkage_kg'], 1, ',', '.') }} kg</span>
-                                <span class="block text-[10px] text-brand-textGray">{{ $pos['shrinkage_pct'] }}%</span>
-                            </td>
                             @if($isOwnerProd)
                                 <td class="whitespace-nowrap text-right text-xs">
                                     <span class="font-bold {{ $pos['profit'] >= 0 ? 'text-emerald-700' : 'text-red-700' }}">
                                         Rp {{ number_format($pos['profit'], 0, ',', '.') }}
                                     </span>
+                                    <span class="block text-[10px] text-brand-textGray">Susut {{ $pos['shrinkage_pct'] }}%</span>
                                 </td>
                             @endif
                             <td class="text-center whitespace-nowrap">
@@ -240,7 +220,7 @@
                                         Update sisa
                                     </button>
                                     <a href="{{ route('productions.show', $batch->id) }}" class="btn text-xs py-1 px-2.5 btn-primary">
-                                        Detail batch
+                                        Detail
                                     </a>
                                     @if($isOwnerProd)
                                         <button type="button" wire:click="deleteBatch({{ $batch->id }})" wire:confirm="Hapus batch produksi {{ $batch->batch_number }}?" class="btn btn-danger text-xs py-1 px-2.5">
@@ -252,7 +232,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isOwnerProd ? 12 : 8 }}">
+                            <td colspan="{{ $isOwnerProd ? 7 : 5 }}">
                                 <div class="empty-state">Belum ada batch pemotongan ayam yang tercatat.</div>
                             </td>
                         </tr>
