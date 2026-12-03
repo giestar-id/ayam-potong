@@ -190,8 +190,9 @@
                                 <td class="whitespace-nowrap text-right text-brand-textGray text-xs">
                                     Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}
                                 </td>
+                                @php($netBatchModal = max(0, (float) $batch->raw_material_cost - (float) ($batch->remaining_cost ?? 0)))
                                 <td class="whitespace-nowrap text-right font-semibold text-xs">
-                                    Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}
+                                    Rp {{ number_format($netBatchModal, 0, ',', '.') }}
                                 </td>
                             @endif
                             <td class="whitespace-nowrap text-right font-medium text-xs">

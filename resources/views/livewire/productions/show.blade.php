@@ -40,7 +40,8 @@
             <span class="text-xs font-semibold text-brand-textDark truncate">{{ $isOwnerBatch ? 'Modal Beli Awal' : 'Bobot Beli Awal' }}</span>
             <div class="my-2">
                 @if($isOwnerBatch)
-                    <p class="card-fit-value text-brand-textDark font-bold" title="Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}">Rp {{ number_format($batch->raw_material_cost, 0, ',', '.') }}</p>
+                    @php($netBatchModal = max(0, (float) $batch->raw_material_cost - (float) ($batch->remaining_cost ?? 0)))
+                    <p class="card-fit-value text-brand-textDark font-bold" title="Rp {{ number_format($netBatchModal, 0, ',', '.') }}">Rp {{ number_format($netBatchModal, 0, ',', '.') }}</p>
                     <p class="text-xs font-medium text-brand-textGray mt-0.5 truncate" title="{{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg">
                         {{ number_format($batch->live_weight_kg, 1, ',', '.') }} kg (Rp {{ number_format($batch->effective_buy_price_per_kg, 0, ',', '.') }}/kg)
                     </p>
@@ -55,10 +56,14 @@
         <div class="panel p-5 min-w-0 overflow-hidden flex flex-col justify-between">
             <span class="text-xs font-semibold text-brand-textDark truncate">Sisa & Mati</span>
             <div class="my-2">
+                @php
+                    $sisaMatiCost = ($posSummary['remaining_cost'] ?? 0) + ($posSummary['dead_cost'] ?? 0);
+                    $sisaMatiBirds = (int) ($batch->remaining_bird_count ?? 0) + (int) ($batch->dead_bird_count ?? 0);
+                @endphp
                 @if($isOwnerBatch)
-                    <p class="card-fit-value text-brand-textDark font-bold" title="Rp {{ number_format($posSummary['remaining_cost'], 0, ',', '.') }}">Rp {{ number_format($posSummary['remaining_cost'], 0, ',', '.') }}</p>
+                    <p class="card-fit-value text-brand-textDark font-bold" title="Rp {{ number_format($sisaMatiCost, 0, ',', '.') }}">Rp {{ number_format($sisaMatiCost, 0, ',', '.') }}</p>
                 @else
-                    <p class="card-fit-value text-brand-textDark font-bold">{{ (int) ($batch->remaining_bird_count ?? 0) }} ekor</p>
+                    <p class="card-fit-value text-brand-textDark font-bold">{{ $sisaMatiBirds }} ekor</p>
                 @endif
                 <p class="text-xs font-medium text-brand-textGray mt-0.5 truncate">
                     Sisa: {{ (int) ($batch->remaining_bird_count ?? 0) }} ekor
