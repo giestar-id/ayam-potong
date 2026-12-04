@@ -157,10 +157,10 @@
                 </div>
             </section>
 
-            <!-- Highlight 3: Keuntungan Hari Ini -->
+            <!-- Highlight 3: Keuntungan -->
             <section class="panel p-5 border-l-4 {{ $posSummary['profit'] >= 0 ? 'border-l-emerald-500' : 'border-l-red-500' }} min-w-0 overflow-hidden">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-sm font-bold text-brand-textDark truncate">Keuntungan Hari Ini</h2>
+                    <h2 class="text-sm font-bold text-brand-textDark truncate">Keuntungan</h2>
                     <span class="rounded-lg {{ $posSummary['profit'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }} px-2.5 py-0.5 text-xs font-bold shrink-0">
                         Margin {{ $posSummary['profit_margin'] }}%
                     </span>
